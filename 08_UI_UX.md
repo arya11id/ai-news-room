@@ -1,3 +1,9 @@
+> **ADDENDUM V6.2 — keputusan terbaru (17 Desember 2026):** **8 role Hermes** (5 lama + Trend Research `last30days`, Instagram Strategist `instagram-agent-skill` yang diadaptasi, dan Humanizer ID sebagai agent tersendiri). Urutan pipeline mengacu pada `29_EIGHT_AGENT_CONTENT_PIPELINE.md`; instalasi skill dan keamanan `30_EXTERNAL_SKILLS_INTEGRATION.md`; skema dan uji `31_AGENT_CONTRACTS_AND_TESTS.md`. OAuth tetap G2/P2 wajib sebelum RSS/AI G3–G4; PostgreSQL+Redis sejak P1; Windows tanpa Horizon; master JPG 1080×1920 9:16; Python 3.12 adalah preferensi bersyarat dan harus lolos compatibility gate.
+
+> **BASELINE V6.1 (17 Desember 2026):** Windows + EnvKit + **FrankenPHP**, Laravel 13/PHP 8.5, React 19/Inertia/Tailwind 4, PostgreSQL + Redis sejak P1; **native Windows: queue:work, tanpa Horizon** (Horizon hanya environment kompatibel Linux setelah verifikasi); **OAuth HTTPS sejak P0, OAuth koneksi G2/P2 wajib sebelum RSS G3/P3**; Hermes/Laya **prefer Python 3.12 dengan compatibility gate (Hermes terbaru mungkin mensyaratkan Python 3.14)**; master JPG **1080x1920 (9:16)**, publish variant per-platform; storage lokal Laravel PC Windows; 8 agent, 18 fitur, 4 provider OAuth. Baca `24_DATABASE_MIGRATION_BLUEPRINT.md`, `25_HTTPS_OAUTH_WINDOWS.md`, `26_RENDERER_9x16.md`, `27_PYTHON_HERMES_LAYA_COMPATIBILITY.md`, dan `28_AUDIT_PASCA_REVISI.md`.
+
+> **Update v5 UI F01:** Social Account Manager adalah modul UI pertama setelah autentikasi. Setiap platform memiliki tombol Hubungkan, banyak baris akun, status connected/limited/expired, permission capabilities, reconnect dan disconnect. Untuk Facebook Pages wajib multi-page picker setelah callback. UI screenshot terdahulu tetap referensi visual, tetapi ketentuan baru ini menang apabila berbeda.
+
 # UI/UX Screen Specification — React + Inertia + Tailwind
 
 ## Visual convention
@@ -21,7 +27,7 @@ Dashboard dark editorial as supplied screenshots, responsive desktop/mobile, WCA
 | Team & Access (F04) | invite, status, role, audit |
 | Template Studio (F12) | layer edit text/image/shape, crop and font safe area, template version |
 | Media Library (F13) | upload/extracted photos, source/licensing/focal info |
-| Agent Control Center (F15) | only 5 roles, tools/model/skills/Brain/budget/status/test each |
+| Agent Control Center (F15) | only 8 roles, tools/model/skills/Brain/budget/status/test each |
 | Analytics & Learning (F17) | prediction vs actual, experiments, recommendation draft |
 | System Health (F18) | background queues, provider status, render, disk and costs |
 
@@ -49,7 +55,7 @@ No linked accounts = prompt to connect; RSS feed test fails = diagnosed response
 
 # Lampiran A — Screenshot UI Asli dan Kontrak Tampilan
 
-> Seluruh gambar berikut adalah **referensi yang disediakan pengguna**, bukan tampilan aplikasi yang telah diimplementasikan. Jika gambar bertentangan dengan perubahan terbaru, **PRD dan keputusan baru menang**: 5 role agent (bukan empat nama lama), pemilihan akun dengan checkbox (meskipun belum ada di screenshot), RSS auto-mapping, dan approval sebelum publikasi.
+> Seluruh gambar berikut adalah **referensi yang disediakan pengguna**, bukan tampilan aplikasi yang telah diimplementasikan. Jika gambar bertentangan dengan perubahan terbaru, **PRD dan keputusan baru menang**: 8 role agent (bukan empat nama lama), pemilihan akun dengan checkbox (meskipun belum ada di screenshot), RSS auto-mapping, dan approval sebelum publikasi.
 
 ## A1. Koneksi Akun & Otomatisasi
 
@@ -161,7 +167,7 @@ F07: grid kartu, preview dan thumbnail JPG, form cover, slide isi 2–4, slide p
 
 ## A4. Ruang Redaksi dan Log
 
-F08: KPI dan activity log. **Ganti kartu Scout/Analis/Copywriter/Designer lama dengan 5 role agent** dan tampilkan worker non-AI terpisah. Semua metrik harus bersumber dari backend.
+F08: KPI dan activity log. **Ganti kartu Scout/Analis/Copywriter/Designer lama dengan 8 role agent** dan tampilkan worker non-AI terpisah. Semua metrik harus bersumber dari backend.
 
 ### F08 Ruang Redaksi — Empat KPI, status agent, cari topik sekarang
 
@@ -203,3 +209,22 @@ F09–F10: tanggal/jam WIB, status posting per akun, filter platform, metrik yan
 - UI F11–F18 yang belum memiliki screenshot tetap wajib diimplementasikan berdasarkan PRD/UI spec; jangan menciptakan screenshot seolah-olah dari pengguna.
 
 Lihat [`16_UI_REFERENCE_CATALOG.md`](16_UI_REFERENCE_CATALOG.md) untuk daftar mapping lengkap dan [`17_UI_IMPLEMENTATION_GUIDE.md`](17_UI_IMPLEMENTATION_GUIDE.md) untuk acceptance visual.
+
+## Social Accounts — additional screens (P2)
+
+1. **Social Account Manager:** empat platform, beberapa akun di satu platform, account card/status, `can_publish`/`can_insights`, scopes, last verified, connect/reconnect/disconnect; info App Review/limited.
+2. **OAuth Result:** success, cancelled, denied, error, expired-state, with safe return route. Never expose code/token in Inertia props.
+3. **Facebook Pages Selector:** daftar Page dari server-side OAuth session, checkbox multi-select, submit; halaman harus melindungi Page belonging to other user.
+4. **Connection Health:** token/grant expiry, reconnect warnings, permission denied, explicit external blocker for TikTok production posting.
+5. **Review Queue integration (P5):** checkbox per publishable account; disabled akun yang hanya connected_limited, with explainable reason.
+
+**UI acceptance:** no password fields for social providers; second Instagram account must not replace first; successful connect displays correct username/account IDs; failures must be actionable but not leak secrets.
+
+## Perubahan UI v6.1
+Social Account Manager (fase G2) tampil paling awal. Tampilkan HTTPS callback readiness, koneksi/capability/approval berbeda, multi akun dan account picker. Editor memperlihatkan preview master **9:16 1080×1920**, serta preview derivative 4:5 Instagram per destination; bagian teks tidak dipotong. Delapan role Hermes, bukan empat kartu dari screenshot lama.
+
+
+## UI v6.2
+
+Agent Control Center: tampilkan 8 role termasuk `trend-research`, `instagram-strategist`, `humanizer-id`; kolom status skill installation/audit, commit SHA, timeout, tool permissions. Review Queue: tab `Tren & Sumber`, `Strategi Instagram`, `Humanizer diff`, `Fakta`, dan 5 JPG preview. Tampilkan fallback/partial source jelas. Jangan tampilkan scrape/engagement sebagai fakta terverifikasi.
+

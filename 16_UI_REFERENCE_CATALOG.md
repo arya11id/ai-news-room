@@ -1,3 +1,7 @@
+> **ADDENDUM V6.2 — keputusan terbaru (17 Desember 2026):** **8 role Hermes** (5 lama + Trend Research `last30days`, Instagram Strategist `instagram-agent-skill` yang diadaptasi, dan Humanizer ID sebagai agent tersendiri). Urutan pipeline mengacu pada `29_EIGHT_AGENT_CONTENT_PIPELINE.md`; instalasi skill dan keamanan `30_EXTERNAL_SKILLS_INTEGRATION.md`; skema dan uji `31_AGENT_CONTRACTS_AND_TESTS.md`. OAuth tetap G2/P2 wajib sebelum RSS/AI G3–G4; PostgreSQL+Redis sejak P1; Windows tanpa Horizon; master JPG 1080×1920 9:16; Python 3.12 adalah preferensi bersyarat dan harus lolos compatibility gate.
+
+> **BASELINE V6.1 (17 Desember 2026):** Windows + EnvKit + **FrankenPHP**, Laravel 13/PHP 8.5, React 19/Inertia/Tailwind 4, PostgreSQL + Redis sejak P1; **native Windows: queue:work, tanpa Horizon** (Horizon hanya environment kompatibel Linux setelah verifikasi); **OAuth HTTPS sejak P0, OAuth koneksi G2/P2 wajib sebelum RSS G3/P3**; Hermes/Laya **prefer Python 3.12 dengan compatibility gate (Hermes terbaru mungkin mensyaratkan Python 3.14)**; master JPG **1080x1920 (9:16)**, publish variant per-platform; storage lokal Laravel PC Windows; 8 agent, 18 fitur, 4 provider OAuth. Baca `24_DATABASE_MIGRATION_BLUEPRINT.md`, `25_HTTPS_OAUTH_WINDOWS.md`, `26_RENDERER_9x16.md`, `27_PYTHON_HERMES_LAYA_COMPATIBILITY.md`, dan `28_AUDIT_PASCA_REVISI.md`.
+
 # UI Reference Catalog — Screenshot Asli
 
 **Status:** referensi visual dari pengguna. **Versi dokumen:** v4.0 (screenshot-enabled). Semua 20 gambar disertakan di `assets/screenshots/` dan ditampilkan melalui path relatif.
@@ -20,8 +24,8 @@
 | UI-14 | F07 Pratinjau & Download | [`14-review-download-render.webp`](assets/screenshots/14-review-download-render.webp) | Download semua JPG, copy caption, render, rewrite AI | Pertahankan sebagai referensi; data contoh bukan data produksi |
 | UI-15 | F07 Cek Fakta & Sumber Topik | [`15-review-fact-source.webp`](assets/screenshots/15-review-fact-source.webp) | Checklist klaim, tautan berita, breakdown skor AI | Pertahankan sebagai referensi; data contoh bukan data produksi |
 | UI-16 | F07 Status dan Posting | [`16-review-posting-actions.webp`](assets/screenshots/16-review-posting-actions.webp) | Aksi publikasi dan jadwal pada detail review | Tambah checkbox target akun pada detail review |
-| UI-17 | F08 Ruang Redaksi | [`17-newsroom-dashboard.webp`](assets/screenshots/17-newsroom-dashboard.webp) | Empat KPI, status agent, cari topik sekarang | 5 role agent + worker non-AI |
-| UI-18 | F08 Agent Activity Logs | [`18-newsroom-agent-logs.webp`](assets/screenshots/18-newsroom-agent-logs.webp) | Log aktivitas, keberhasilan, kegagalan RSS | 5 role agent + worker non-AI |
+| UI-17 | F08 Ruang Redaksi | [`17-newsroom-dashboard.webp`](assets/screenshots/17-newsroom-dashboard.webp) | Empat KPI, status agent, cari topik sekarang | 8 role agent + worker non-AI |
+| UI-18 | F08 Agent Activity Logs | [`18-newsroom-agent-logs.webp`](assets/screenshots/18-newsroom-agent-logs.webp) | Log aktivitas, keberhasilan, kegagalan RSS | 8 role agent + worker non-AI |
 | UI-19 | F09 Kalender Konten | [`19-content-calendar.webp`](assets/screenshots/19-content-calendar.webp) | Kalender minggu, thumbnail, jam dan status | Pertahankan sebagai referensi; data contoh bukan data produksi |
 | UI-20 | F10 Social Analytics | [`20-social-analytics.webp`](assets/screenshots/20-social-analytics.webp) | KPI, grafik, performa post, pilih periode | Pertahankan sebagai referensi; data contoh bukan data produksi |
 
@@ -38,3 +42,9 @@
 ## Cara melihat di VS Code
 
 Buka `08_UI_UX.md` atau file ini dan gunakan **Markdown: Open Preview**. Simpan folder `assets/` bersebelahan dengan dokumen sehingga referensi relatif tidak putus.
+
+## Referensi tambahan v5: OAuth consent eksternal
+
+![Contoh halaman persetujuan Threads dari referensi Repliz](assets/screenshots/oauth-threads-consent-repliz-reference.webp)
+
+Gambar ini memperlihatkan **halaman consent resmi provider yang di-host Threads**, bukan halaman yang ditiru/dibangun di Laravel. Laravel hanya perlu mengarahkan user ke consent provider dan memproses callback. Jangan menyalin brand/logo Repliz sebagai identitas AI Newsroom; gunakan Meta App milik sendiri.

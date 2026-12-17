@@ -1,0 +1,23 @@
+{
+  "version": "6.2",
+  "date": "2026-12-17",
+  "markdown_files": 46,
+  "role_count": 8,
+  "php_migrations": 12,
+  "checks": {
+    "eight_profiles": true,
+    "12_php_migrations": true,
+    "no_broken_markdown_links": true,
+    "oauth_first": true,
+    "windows_no_horizon": true,
+    "master_1080x1920": true,
+    "3_external_skill_docs": true,
+    "migrations_php_syntax": true
+  },
+  "broken_links": [],
+  "runtime_tested": false,
+  "source_reviewed": [
+    "https://github.com/mvanhorn/last30days-skill",
+    "https://github.com/Jakeschincariol/instagram-agent-skill"
+  ]
+}

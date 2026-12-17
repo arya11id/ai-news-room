@@ -1,3 +1,7 @@
+> **ADDENDUM V6.2 — keputusan terbaru (17 Desember 2026):** **8 role Hermes** (5 lama + Trend Research `last30days`, Instagram Strategist `instagram-agent-skill` yang diadaptasi, dan Humanizer ID sebagai agent tersendiri). Urutan pipeline mengacu pada `29_EIGHT_AGENT_CONTENT_PIPELINE.md`; instalasi skill dan keamanan `30_EXTERNAL_SKILLS_INTEGRATION.md`; skema dan uji `31_AGENT_CONTRACTS_AND_TESTS.md`. OAuth tetap G2/P2 wajib sebelum RSS/AI G3–G4; PostgreSQL+Redis sejak P1; Windows tanpa Horizon; master JPG 1080×1920 9:16; Python 3.12 adalah preferensi bersyarat dan harus lolos compatibility gate.
+
+> **BASELINE V6.1 (17 Desember 2026):** Windows + EnvKit + **FrankenPHP**, Laravel 13/PHP 8.5, React 19/Inertia/Tailwind 4, PostgreSQL + Redis sejak P1; **native Windows: queue:work, tanpa Horizon** (Horizon hanya environment kompatibel Linux setelah verifikasi); **OAuth HTTPS sejak P0, OAuth koneksi G2/P2 wajib sebelum RSS G3/P3**; Hermes/Laya **prefer Python 3.12 dengan compatibility gate (Hermes terbaru mungkin mensyaratkan Python 3.14)**; master JPG **1080x1920 (9:16)**, publish variant per-platform; storage lokal Laravel PC Windows; 8 agent, 18 fitur, 4 provider OAuth. Baca `24_DATABASE_MIGRATION_BLUEPRINT.md`, `25_HTTPS_OAUTH_WINDOWS.md`, `26_RENDERER_9x16.md`, `27_PYTHON_HERMES_LAYA_COMPATIBILITY.md`, dan `28_AUDIT_PASCA_REVISI.md`.
+
 # Screenshot Asset Manifest
 
 | Asset | SHA-256 |
@@ -22,3 +26,5 @@
 | `18-newsroom-agent-logs.webp` | `7e48b28c8ece98d5ed14f2a9d5f404b05fc112bac33f5b97990d8a582a13493a` |
 | `19-content-calendar.webp` | `7e7a47f5f47415850343026cfc75b9afe550f1b4bd600ea062d4c4f6c571da03` |
 | `20-social-analytics.webp` | `aeaaaecaaf34501001d49a87151573216bf139dac9aaa899be57e69016675505` |
+
+- `assets/screenshots/oauth-threads-consent-repliz-reference.webp` — contoh tampilan OAuth consent Threads pihak ketiga; sumber referensi UX, bukan komponen UI aplikasi yang perlu direplikasi.

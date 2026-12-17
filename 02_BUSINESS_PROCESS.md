@@ -1,3 +1,9 @@
+> **ADDENDUM V6.2 — keputusan terbaru (17 Desember 2026):** **8 role Hermes** (5 lama + Trend Research `last30days`, Instagram Strategist `instagram-agent-skill` yang diadaptasi, dan Humanizer ID sebagai agent tersendiri). Urutan pipeline mengacu pada `29_EIGHT_AGENT_CONTENT_PIPELINE.md`; instalasi skill dan keamanan `30_EXTERNAL_SKILLS_INTEGRATION.md`; skema dan uji `31_AGENT_CONTRACTS_AND_TESTS.md`. OAuth tetap G2/P2 wajib sebelum RSS/AI G3–G4; PostgreSQL+Redis sejak P1; Windows tanpa Horizon; master JPG 1080×1920 9:16; Python 3.12 adalah preferensi bersyarat dan harus lolos compatibility gate.
+
+> **BASELINE V6.1 (17 Desember 2026):** Windows + EnvKit + **FrankenPHP**, Laravel 13/PHP 8.5, React 19/Inertia/Tailwind 4, PostgreSQL + Redis sejak P1; **native Windows: queue:work, tanpa Horizon** (Horizon hanya environment kompatibel Linux setelah verifikasi); **OAuth HTTPS sejak P0, OAuth koneksi G2/P2 wajib sebelum RSS G3/P3**; Hermes/Laya **prefer Python 3.12 dengan compatibility gate (Hermes terbaru mungkin mensyaratkan Python 3.14)**; master JPG **1080x1920 (9:16)**, publish variant per-platform; storage lokal Laravel PC Windows; 8 agent, 18 fitur, 4 provider OAuth. Baca `24_DATABASE_MIGRATION_BLUEPRINT.md`, `25_HTTPS_OAUTH_WINDOWS.md`, `26_RENDERER_9x16.md`, `27_PYTHON_HERMES_LAYA_COMPATIBILITY.md`, dan `28_AUDIT_PASCA_REVISI.md`.
+
+> **Prioritas v5:** proses BP-00 *Connect Social Accounts* diwajibkan sebelum implementasi discovery/AI. Alur bisnis berita tetap sama setelah koneksi disiapkan. Lihat `20_OAUTH_FIRST_IMPLEMENTATION_PLAN.md`.
+
 # Business Process, SOP & State Machines
 
 ## BP-01: Sumber RSS (tanpa mapping wajib)
@@ -61,3 +67,30 @@ source_fetch: queued -> fetched|partial|failed ; source_health = healthy|partial
 ## Operational SOP
 
 Admin audit sources/fetch failures, edit mapping bila perlu, cek Radar, review fact evidence, final render, centang tujuan, approve, schedule, monitor publish+analytics. Insiden critical: pause auto-publish, nonaktifkan source/agent bermasalah, simpan trace dan revisi policy.
+
+## BP-00 — Hubungkan akun sosial media (fase awal)
+
+1. Admin login ke Laravel dan membuka Social Account Manager.
+2. Admin memilih Instagram, Threads, Facebook Pages, atau TikTok; Laravel membuat OAuth session dengan state one-time (dan PKCE jika disyaratkan).
+3. Browser diarahkan ke halaman resmi provider dan pengguna menyetujui scope yang ditampilkan.
+4. Callback Laravel memvalidasi session/state, menukar code, mengambil identitas yang benar serta grant dan capability aktual.
+5. Facebook Pages masuk langkah pemilihan beberapa Page; provider lain langsung menampilkan profil yang terhubung.
+6. Token disimpan terenkripsi, koneksi diupsert menurut provider+ID platform. Koneksi lain tidak terhapus.
+7. Laravel mencatat event tanpa token, memvalidasi izin, menjalankan refresh/pemeriksaan terjadwal, dan menampilkan reconnect apabila grant berakhir.
+8. Status `connected_limited` harus dapat disimpan sebagai hasil sah walaupun App Review publishing masih pending. Tidak boleh otomatis memublikasikan konten.
+
+**Manual acceptance:** 2 IG + 2 Threads + 2 Facebook Pages + 2 TikTok test accounts bila tester/izin tersedia. Bila provider menolak akses produksi, catat hasil uji sebagai BLOCKED_EXTERNAL, bukan sebagai software failure atau sebagai READY.
+
+
+## Operational process v6
+
+During development, browser → EnvKit FrankenPHP → Laravel → PostgreSQL; queued jobs through Redis and Laravel queue:work (Windows); files through Laravel local disk. Producer AI and renderer are independent processes. A Windows-PC shutdown suspends scheduled work and is not a production deployment. OAuth callbacks need provider-approved HTTPS domain; only approved assets may be made accessible for social posting.
+
+## Business gate v6.1
+Sebelum workflow RSS/AI diaktifkan sebagai milestone, G2 OAuth harus lulus: login 4 platform dengan callback HTTPS, daftar multi-account, reconnect, status permission dan token encryption. Auto publish tetap disabled. Setelahnya Discovery → 5 JPG master 9:16 → Quality Gate → Editor → pilih akun → generate derivative per platform → publikasi oleh Laravel bila approved.
+
+
+## BP-02/BP-03 replacement v6.2 (menggantikan urutan agent lama)
+
+Setelah G2 OAuth dan G3 RSS: `news-intelligence` → `trend-research(last30days)` → `fact-editorial:preflight` → `instagram-strategist(ig-viral/ig-carousel/ig-caption/ig-plan)` → `content-creative` → **`humanizer-id` role tersendiri** → `fact-editorial:final_qa` → renderer 5x1080×1920 → editor review → optional `publishing` strategy → Laravel social adapters (G5) → `performance-learning` (G6). Semua blocking/fallback menurut `29_EIGHT_AGENT_CONTENT_PIPELINE.md`. Bagian lama yang menyebut Humanizer di A3 atau A2/A4/A5 semata adalah riwayat dan **tidak boleh menjadi dasar implementasi**.
+

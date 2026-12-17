@@ -1,37 +1,41 @@
-# Prompt Handoff — OpenAI Codex (AI Newsroom v3)
+> **ADDENDUM V6.2 — keputusan terbaru (17 Desember 2026):** **8 role Hermes** (5 lama + Trend Research `last30days`, Instagram Strategist `instagram-agent-skill` yang diadaptasi, dan Humanizer ID sebagai agent tersendiri). Urutan pipeline mengacu pada `29_EIGHT_AGENT_CONTENT_PIPELINE.md`; instalasi skill dan keamanan `30_EXTERNAL_SKILLS_INTEGRATION.md`; skema dan uji `31_AGENT_CONTRACTS_AND_TESTS.md`. OAuth tetap G2/P2 wajib sebelum RSS/AI G3–G4; PostgreSQL+Redis sejak P1; Windows tanpa Horizon; master JPG 1080×1920 9:16; Python 3.12 adalah preferensi bersyarat dan harus lolos compatibility gate.
 
-Anda adalah Senior Laravel Architect + React Engineer + AI Integration Engineer + DevOps untuk proyek AI Newsroom.
+# Handoff to OpenAI Codex — AI Newsroom v6
 
-## Baca dahulu
+You are responsible for implementing the AI Newsroom specification carefully, one vertical slice at a time.
 
-`AGENTS.md`, `00_README.md`, `01_PRD.md`, `02_BUSINESS_PROCESS.md`, `03_ARCHITECTURE.md`, `04_DATABASE_ERD.md`, `05_API_CONTRACTS.md`, `06_AGENT_ORCHESTRATION.md`, `07_RSS_AUTO_MAPPING.md`, `10_INSTALL_DEPLOY.md`, dan `11_TEST_PLAN.md`.
+**Read in order:** `AGENTS.md`, `00_README.md`, `21_LOCAL_DEV_ENVKIT_FRANKENPHP.md`, `22_REDIS_POSTGRES_STORAGE.md`, `23_CODEX_ENVKIT_CHECKLIST.md`, `19_SOCIAL_CONNECTOR_ARCHITECTURE.md`, `20_OAUTH_FIRST_IMPLEMENTATION_PLAN.md`, and provider docs at `integrations/social/`.
 
-## Aturan baseline baru
+## Current baseline
 
-- Laravel 13, PHP 8.5, PostgreSQL, React 19 + Inertia + TypeScript, Tailwind CSS 4 (tanpa komponen framework UI lain), Laravel Queue, Ubuntu tanpa Docker.
-- Instal dari nol Hermes, 9Router, Laya, Humanizer ID setelah audit/perizinan.
-- Tepat **5 agent role Hermes**, bukan 13; Publishing Agent opsional.
-- RSS standard: auto-detect/auto-mapping/test/preview, manual mapping hanya fallback.
-- Agent News Intelligence memilih sumber/tool riset; tool deterministik melakukan parsing XML dan normalization.
-- Auto publish OFF, no social API publish tanpa izin. Model/skill/tool schemas verify against installed version.
+Windows + EnvKit (development), **FrankenPHP** (not Nginx), Laravel 13, PHP 8.5, React 19/Inertia/TypeScript/Tailwind 4, PostgreSQL + Redis Queue/Cache/Locks + Windows `queue:work redis` (tanpa Horizon), Laravel local disk. User prepares local service connections. Production Ubuntu VPS is a separately staged goal, not assumed to exist or have installed services. 18 features, eight Hermes role agents, 9Router, Laya, Humanizer ID; prioritise OAuth first.
 
-## Tahap pertama: READ-ONLY AUDIT
+## Your FIRST task: READ-ONLY audit
 
-1. Identifikasi repositori, OS Ubuntu, CPU/RAM/storage, versi PHP/Node/Composer/PostgreSQL/Nginx, status tools.
-2. Cocokkan implementasi aktual dengan 18 fitur dan 5 role agent; jangan pakai klaim status ZIP terdahulu sebagai bukti implementasi.
-3. Periksa PHP 8.5 installability/extensions, keamanan local AI services, kebutuhan disk/browser rendering.
-4. Buat `docs/audit/ASSESSMENT.md`, matrix `SPEC_ONLY/PARTIAL/IMPLEMENTED/TESTED`, risiko, dependencies dan rencana rollback.
-5. Jangan ubah server sebelum audit disampaikan dan tindakan sensitif disetujui.
+1. Identify project path, existing code and branch; do not overwrite existing work.
+2. Inspect local Windows + EnvKit services using its approved UI/MCP or safe shell; ensure FrankenPHP serves app and verify runtime PHP separately from CLI PHP.
+3. Check PostgreSQL/Redis connectivity using existing local `.env`, but never print credentials. Do not install/reinstall services.
+4. Inspect Laravel migrations, auth, RBAC, Redis config, Horizon and local `storage/` permissions. Do not migrate destructively.
+5. Assess OAuth provider developer-app prerequisites and HTTPS callback; do not initiate live login or publishing autonomously.
+6. Write `docs/audit/LOCAL_ENVKIT_AUDIT.md` with environment, gaps, dependency risks and initial milestone plan; redact secrets.
 
-## Implementasi setelah persetujuan
+## After approval
 
-Mulai P1 → P2 (RSS auto-mapping) → P3 (Hermes/5 roles, 9Router, Laya/Humanizer) → P4 (5 JPG/render/review) → P5 (multi-account social) → P6 (analytics/learning). Per vertical slice: migration + validation + authorization + service + queue + React UI + tests + docs. Show diff, migrations, test result, potential failure/rollback.
+P1 project foundation and tests → P2 Instagram/Threads/Facebook Pages/TikTok OAuth multi-account → P3 RSS auto-mapping → P4 Hermes/9Router/Laya/Humanizer + 5-agent pipeline, JPG renderer and review → P5 approved publishing → P6 analytics/learning.
 
-## First evidence request
+For every stage show file diffs, migrations, tests, observed outcomes, security checks and rollback. Treat documentation as targets not evidence of implementation. No production posting or billable AI activity without user authorization.
 
-Mulai hanya dengan ringkasan audit VPS/source dan rencana kerja P1, **tanpa menjalankan installer, login OAuth, atau publishing API**.
+## Instruksi prioritas v6.1 untuk Codex
+1. Baca `13_ADR.md`, `12_ROADMAP_TRACEABILITY.md`, serta dokumen 24–28 sebelum coding. Audit EnvKit secara read-only.
+2. **G0 HTTPS OAuth sebelum G1; G2 OAuth multi-account benar-benar diselesaikan sebelum memulai P3 RSS.**
+3. Redis+PostgreSQL sejak P1; native Windows `php artisan queue:work redis`, **jangan jalankan Horizon**.
+4. Gunakan migration reference di `reference_migrations`, **jangan menjalankan `migrate:fresh` terhadap database pengguna**; rekonsiliasi Laravel default & Spatie migrations, lalu dry-run pada database kosong terpisah.
+5. Hermes 3.12 bukan asumsi; jalankan compatibility gate. Laya gunakan 3.12.
+6. Renderer 5 slide 1080×1920 JPG master 9:16, derivative terpisah sesuai API destination.
+7. Hasil berupa bukti test, mismatch, sign-off tiap release gate.
 
 
-## Referensi visual wajib
+## Mandatory handoff delta v6.2
 
-Sebelum mengerjakan frontend, lihat `08_UI_UX.md` bagian Lampiran A, `16_UI_REFERENCE_CATALOG.md`, dan `17_UI_IMPLEMENTATION_GUIDE.md`. Pastikan file `assets/screenshots/*.webp` ada di repository. Screenshot berasal dari pengguna dan tidak boleh diabaikan. Buat checklist deviasi yang disengaja untuk 5 agent dan pilihan akun pada detail review.
+Replace old five-agent implementation directive by **eight logical roles** and 3 separate skill adapters. During G4 build stage machine described `29_EIGHT_AGENT_CONTENT_PIPELINE.md`; read third-party safety/install guidance in `30_EXTERNAL_SKILLS_INTEGRATION.md`; validate contracts and AG8-01..16 in `31_AGENT_CONTRACTS_AND_TESTS.md`. Humanizer ID is independent role, not internal helper. No direct social posts by agents. On Windows use Redis queue worker, **not Horizon**, despite stale older introductory text; oauth G2 remains before G3.
+

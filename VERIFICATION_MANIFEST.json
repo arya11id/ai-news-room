@@ -1,0 +1,29 @@
+{
+  "version": "6.1",
+  "date": "2026-12-17",
+  "markdown_files": 34,
+  "tables": 56,
+  "php_migration_files": 12,
+  "php_lint_all_pass": true,
+  "screenshots": 21,
+  "local_links_broken": [],
+  "checks": {
+    "roadmap_oauth_first": true,
+    "adrs_redis_p1": true,
+    "horizon_windows_disabled": true,
+    "python_gate": true,
+    "oauth_https_p0": true,
+    "render_9x16": true,
+    "migration_php_lint": true,
+    "migration_covered": true,
+    "screenshots_21": true,
+    "local_links_ok": true
+  },
+  "notes": [
+    "Hermes Python3.12 conditional",
+    "Laravel migration runtime not tested",
+    "OAuth real callback not tested"
+  ],
+  "local_links_checked": 53,
+  "php_migration_fk_per_phase": true
+}
