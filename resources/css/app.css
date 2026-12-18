@@ -1,0 +1,48 @@
+@import "tailwindcss" source(none);
+@source "../js";
+@source "../views";
+
+@font-face {
+    font-family: Anton;
+    src: url("@fontsource/anton/files/anton-latin-400-normal.woff2") format("woff2");
+    font-display: swap;
+}
+@font-face {
+    font-family: "DM Sans";
+    src: url("@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2") format("woff2");
+    font-weight: 100 1000;
+    font-display: swap;
+}
+@theme {
+    --font-sans: "DM Sans", system-ui, sans-serif;
+    --font-display: Anton, Impact, sans-serif;
+    --color-paper: #eef0f3;
+    --color-ink: #090b0e;
+    --color-panel: #14171c;
+    --color-muted: #adb5c2;
+    --color-edge: #778191;
+    --color-rule: #343941;
+    --color-mark: #e4ff42;
+    --color-danger: #ffa69e;
+}
+@layer base {
+    html { @apply bg-ink text-paper font-sans; color-scheme: dark; }
+    body { overflow-wrap: anywhere; }
+    button, a[href], select, label[for], input[type=file], input::file-selector-button { cursor: pointer; }
+    :disabled, [aria-disabled=true] { cursor: not-allowed; }
+    :focus-visible { outline: 3px solid var(--color-mark); outline-offset: 4px; }
+    a[href]:hover { text-decoration: underline; text-underline-offset: 5px; }
+    button:active:not(:disabled), a[href]:active { transform: translateY(1px); }
+    @media (prefers-reduced-motion: reduce) {
+        *, *::after, *::before { animation: none !important; transition: none !important; transform: none !important; }
+    }
+}
+@layer components {
+    .headline { @apply font-display uppercase leading-[1.08] text-[clamp(2.5rem,6vw,5rem)] tracking-tight; }
+    .field { @apply w-full min-w-0 rounded-md border border-edge bg-panel px-3 py-3 text-base text-paper hover:border-paper disabled:border-dashed disabled:text-muted; }
+    .action { @apply inline-flex min-h-11 items-center justify-center rounded-md border border-mark bg-mark px-5 py-3 font-bold text-ink hover:enabled:bg-paper hover:enabled:border-paper; }
+    .secondary { @apply inline-flex min-h-11 items-center justify-center rounded-md border border-edge px-4 py-2 font-semibold hover:enabled:border-paper hover:enabled:bg-panel; }
+    .error { @apply mt-2 text-sm text-danger; }
+    button:disabled { @apply border-dashed border-edge bg-panel text-muted; }
+    button:hover:enabled { text-decoration: underline; text-underline-offset: 4px; }
+}

@@ -1,0 +1,18 @@
+{
+    admin off
+    persist_config off
+    auto_https off
+    frankenphp
+}
+
+http://127.0.0.1:18943 {
+    bind 127.0.0.1
+    handle /runtime.php {
+        root * tests/Support
+        php_server
+    }
+    handle {
+        root * public
+        php_server
+    }
+}

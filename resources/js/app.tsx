@@ -1,0 +1,18 @@
+import '../css/app.css'
+import { createInertiaApp } from '@inertiajs/react'
+import { createRoot } from 'react-dom/client'
+import Login from './Pages/Login'
+import Dashboard from './Pages/Dashboard'
+import Team from './Pages/Team'
+import Access from './Pages/Access'
+
+const pages = { Login, Dashboard, Team, Access }
+
+void createInertiaApp({
+    title: title => title + ' | AI Newsroom',
+    resolve: name => pages[name as keyof typeof pages],
+    setup({ el, App, props }) {
+        createRoot(el).render(<App {...props} />)
+    },
+    progress: { color: '#e4ff42', showSpinner: false },
+})

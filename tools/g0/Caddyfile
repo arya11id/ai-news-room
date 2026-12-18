@@ -1,0 +1,24 @@
+{
+	admin off
+	persist_config off
+	auto_https off
+}
+
+http://:18081 {
+	bind 127.0.0.1
+	header {
+		Cache-Control "no-store"
+		Referrer-Policy "no-referrer"
+		X-Content-Type-Options "nosniff"
+		-Server
+	}
+
+	@callback {
+		method GET
+		expression `{http.request.hostport} == 'oauth-dev.guardianofnight.my.id' && {http.request.orig_uri}.matches('^/oauth/(instagram|threads|facebook|tiktok)/callback([?].*)?$') && (!header({'X-Forwarded-Proto': '*'}) || header({'X-Forwarded-Proto': 'https'}))`
+	}
+	route {
+		respond @callback "Invalid callback" 400
+		respond "Not found" 404
+	}
+}

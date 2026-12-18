@@ -1,0 +1,33 @@
+{
+    admin off
+    persist_config off
+    auto_https off
+    frankenphp
+}
+
+https://:19443 {
+    bind 127.0.0.1
+    tls "{$G0_CERT}" "{$G0_KEY}"
+    header {
+        Cache-Control "no-store"
+        Referrer-Policy "no-referrer"
+        X-Content-Type-Options "nosniff"
+        -X-Powered-By
+    }
+    @callback {
+        host callback.g0.test
+        method GET
+        path /oauth/instagram/callback /oauth/threads/callback /oauth/facebook/callback /oauth/tiktok/callback
+    }
+    @ui host ui.newsroom.test
+    route {
+        root * tests/G0/site
+        handle @callback {
+            php_server
+        }
+        handle @ui {
+            php_server
+        }
+        respond 404
+    }
+}
