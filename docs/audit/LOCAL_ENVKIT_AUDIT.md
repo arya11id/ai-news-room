@@ -2,6 +2,16 @@
 
 18 Desember 2026 WIB · Windows 11 Pro · Git `main` pada `d32266b` dengan perubahan lokal · **G0 masih terbuka**
 
+## Hasil terbaru setelah persetujuan operator, 18 Desember 2026 pukul 12.53 WIB
+
+- CLI PHP 8.5.13 memuat pdo_pgsql melalui baris yang diaktifkan di INI CLI EnvKit. Kunci pertama dibuat dengan 32 byte acak di .env lokal. Debug mati dan Laravel memakai Predis. Tidak ada restart layanan. Jangan membuat ulang kunci ini setelah data terenkripsi tersimpan.
+- Pemeriksaan Laravel memastikan target PostgreSQL lokal sama dengan konfigurasi operator, skema public dan nol tabel pengguna. Cadangan sebelum migrasi ada di `storage/app/private/g0-pre-migration.dump`. Perintah `pg_dump -Fc` dan `pg_restore --list` berhasil. Pemulihan penuh belum diuji. Git mengabaikan cadangan dan .env.
+- Artisan migrate dan db:seed melalui API Laravel berhasil. `php artisan migrate:status` menunjukkan enam Ran pada batch 1. Skema public berisi 22 tabel. Seeder menghasilkan empat peran, lima izin dan tujuh relasi. Belum ada pengguna, akun sosial atau grant.
+- Probe HTTPS loopback dengan `node --use-system-ca` memvalidasi SAN dan rantai sertifikat. FrankenPHP dengan PHP 8.5.11 merespons 200 pada /up dan /login. Respons login memuat cookie Secure dan HttpOnly. PostgreSQL menyimpan satu sesi.
+- Pemeriksaan Laravel dengan konfigurasi operator berhasil menulis dan membaca cache sementara, menguji persaingan lock dan membaca ukuran antrean Redis. Kunci tes dibersihkan. `npm.cmd test` pada database uji lulus 11 tes dan 123 assertion, satu job serta heartbeat. `node tests/G0/listener.mjs` lulus 54 pemeriksaan.
+
+Bagian berikut merekam riwayat sebelum perubahan ini.
+
 ## Pemeriksaan fondasi lokal pada 18 Desember 2026 pukul 12.47 WIB
 
 Sebelum perubahan konfigurasi, PostgreSQL 18.7 melaporkan nol tabel di luar skema sistem dan hak CREATE di public dalam transaksi baca-saja. Redis 7.4.2 merespons PING. CLI PHP 8.5.13 dapat memuat PDO PG melalui opsi per proses. File INI CLI masih menonaktifkan ekstensi tersebut. Predis tersedia di dependensi proyek. File lokal belum memiliki APP_KEY dan memilih PhpRedis.
