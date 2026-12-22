@@ -1,5 +1,6 @@
 import { useForm } from '@inertiajs/react'
 import { useRef } from 'react'
+import { BackupPanel } from '../Components/BackupPanel'
 import { AppLayout, type Member } from '../Layouts/AppLayout'
 
 type Upload = { id: number; created_at: string }
@@ -50,6 +51,7 @@ export default function Dashboard({ user, uploads }: { user: Member; uploads: Up
                     <div><dt className="text-sm text-muted">Peran redaksi</dt><dd>{user.roles.join(', ') || 'Belum ditetapkan'}</dd></div>
                     <div><dt className="text-sm text-muted">Publikasi otomatis</dt><dd>Nonaktif</dd></div>
                 </dl>
+                {user.backup && <BackupPanel />}
             </section>
         </div>
     </AppLayout>

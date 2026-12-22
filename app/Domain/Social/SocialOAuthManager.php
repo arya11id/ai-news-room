@@ -24,7 +24,7 @@ final class SocialOAuthManager
         string $session,
         #[\SensitiveParameter] string $state,
         #[\SensitiveParameter] ?string $code,
-    ): string {
+    ): string|AccountDiscovery {
         $verifier = $this->sessions->consume($actor, $session, $provider->appId(), $provider->redirectUri(), $state);
         abort_if(blank($code) || ($provider->usesPkce() && ! $verifier), 400);
 

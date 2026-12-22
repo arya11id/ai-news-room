@@ -73,6 +73,13 @@ class FoundationTest extends TestCase
         Storage::disk('local')->assertExists($asset->path);
         $this->get('/media/'.$asset->id)->assertDownload();
         $this->get('/storage/'.$asset->path)->assertNotFound();
+        $this->post('/logout');
+        $this->get('/media/'.$asset->id)->assertRedirect('/login');
+        foreach (['Admin', 'Social Media'] as $role) {
+            $other = $this->member($role);
+            $this->assertTrue($other->permits('media.upload'));
+            $this->actingAs($other)->get('/media/'.$asset->id)->assertForbidden();
+        }
         $this->actingAs($this->member('Viewer'))->get('/media/'.$asset->id)->assertForbidden();
         $this->post('/media')->assertForbidden();
     }

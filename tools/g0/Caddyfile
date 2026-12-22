@@ -2,6 +2,9 @@
 	admin off
 	persist_config off
 	auto_https off
+	frankenphp {
+		php_ini display_errors Off
+	}
 }
 
 http://:18081 {
@@ -11,6 +14,7 @@ http://:18081 {
 		Referrer-Policy "no-referrer"
 		X-Content-Type-Options "nosniff"
 		-Server
+		-X-Powered-By
 	}
 
 	@callback {
@@ -18,6 +22,18 @@ http://:18081 {
 		expression `{http.request.hostport} == 'oauth-dev.guardianofnight.my.id' && {http.request.orig_uri}.matches('^/oauth/(instagram|threads|facebook|tiktok)/callback([?].*)?$') && (!header({'X-Forwarded-Proto': '*'}) || header({'X-Forwarded-Proto': 'https'}))`
 	}
 	route {
+		handle @callback {
+			@supported path /oauth/instagram/callback /oauth/threads/callback /oauth/facebook/callback
+			handle @supported {
+				root * public
+				php_server {
+					env HTTPS on
+					env SERVER_PORT 443
+					file_server off
+				}
+			}
+			respond "Invalid callback" 400
+		}
 		respond @callback "Invalid callback" 400
 		respond "Not found" 404
 	}

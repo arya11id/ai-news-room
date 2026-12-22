@@ -16,6 +16,8 @@ class HandleInertiaRequests extends Middleware
 
         return [
             ...parent::share($request),
+            'unread' => fn () => $request->user()?->can('viewAny', \App\Models\SocialAccount::class)
+                ? app(\App\Domain\Social\OAuthAlerts::class)->unread($request->user()->id)->count() : 0,
             'user' => function () use ($request) {
                 $user = $request->user();
 
@@ -23,6 +25,9 @@ class HandleInertiaRequests extends Middleware
                     ...$user->only('id', 'name', 'email'),
                     'roles' => $user->roles->pluck('name'),
                     'manageTeam' => $user->can('viewAny', User::class),
+                    'backup' => $user->can('manage-backups'),
+                    'system' => $user->can('view-system'),
+                    'social' => $user->can('viewAny', \App\Models\SocialAccount::class),
                     'upload' => $user->can('create', PrivateUpload::class),
                 ] : null;
             },

@@ -6,7 +6,11 @@ import Dashboard from './Pages/Dashboard'
 import Team from './Pages/Team'
 import Access from './Pages/Access'
 
-const pages = { Login, Dashboard, Team, Access }
+import System from './Pages/System'
+import Social from './Pages/Social'
+import Notifications from './Pages/Notifications'
+
+const pages = { Login, Dashboard, Team, Access, System, Social, Notifications }
 
 void createInertiaApp({
     title: title => title + ' | AI Newsroom',

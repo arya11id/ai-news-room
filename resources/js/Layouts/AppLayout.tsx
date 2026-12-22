@@ -1,11 +1,12 @@
 import { Head, Link, router, usePage } from '@inertiajs/react'
 import { type PropsWithChildren, useEffect, useState } from 'react'
+import { NotificationBell } from '../Components/NotificationBell'
 
-export type Member = { id: number; name: string; email: string; roles: string[]; manageTeam: boolean; upload: boolean }
-type Shared = { user: Member | null; notice: string | null }
+export type Member = { id: number; name: string; email: string; roles: string[]; manageTeam: boolean; upload: boolean; backup: boolean; system: boolean; social: boolean }
+type Shared = { user: Member | null; notice: string | null; unread: number }
 
 export function AppLayout({ title, children }: PropsWithChildren<{ title: string }>) {
-    const { props: { user, notice }, url } = usePage<Shared>()
+    const { props: { user, notice, unread }, url } = usePage<Shared>()
     const [busy, setBusy] = useState(false)
     const [problem, setProblem] = useState('')
     const date = new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', dateStyle: 'full' }).format(new Date())
@@ -36,11 +37,14 @@ export function AppLayout({ title, children }: PropsWithChildren<{ title: string
             <span className="font-display text-2xl uppercase">AI Newsroom</span>
             {user ? <>
                 <nav aria-label="Menu redaksi" className="order-last flex w-full flex-wrap gap-x-6 sm:order-none sm:w-auto">
-                    {([['/', 'Ruang Redaksi'], ...(user.manageTeam ? [['/team', 'Tim & Akses']] : [])]).map(([href, label]) =>
+                    {([['/', 'Ruang Redaksi'], ...(user.social ? [['/social', 'Akun Sosial']] : []), ...(user.manageTeam ? [['/team', 'Tim & Akses']] : []), ...(user.system ? [['/system', 'Status Sistem']] : [])]).map(([href, label]) =>
                         <Link key={href} href={href} aria-current={url === href ? 'page' : undefined}
                             className="inline-flex min-h-11 items-center border-b-2 border-transparent text-muted aria-[current=page]:border-mark aria-[current=page]:font-bold aria-[current=page]:text-paper">{label}</Link>)}
                 </nav>
-                <button className="secondary" disabled={busy} onClick={() => router.post('/logout')}>Keluar</button>
+                <div className="flex items-center gap-3">
+                    {user.social && <NotificationBell unread={unread} current={url.startsWith('/notifications')} />}
+                    <button className="secondary" disabled={busy} onClick={() => router.post('/logout')}>Keluar</button>
+                </div>
             </> : <span className="text-sm text-muted">{date}</span>}
         </header>
         <div role="status" className="min-h-9 pt-3 text-sm text-muted">{busy ? 'Memproses permintaan…' : notice}</div>

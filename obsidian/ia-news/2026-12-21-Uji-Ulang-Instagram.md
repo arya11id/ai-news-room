@@ -1,0 +1,19 @@
+# Uji ulang Instagram
+
+Pada 11.08 WIB konfigurasi Instagram siap di Laravel CLI. Delapan pemeriksaan HTTPS publik lulus, termasuk penolakan callback tanpa parameter. Halaman lokal /social merespons 302 tanpa sesi. Konfigurasi web setelah login belum dapat dibandingkan dengan CLI.
+
+Operator melaporkan sudah menyimpan pilihan di Edge. Pemeriksaan PostgreSQL setelahnya menunjukkan nol akun, tanpa registrasi lokal untuk App ID aktif. Sesi terakhir dimulai 10.06 WIB. Dua kegagalan lama missing_permissions belum dapat dikaitkan dengan App ID aktif. Koneksi belum terbukti.
+Halaman /social dibuka kembali di Edge atas permintaan operator. Tidak ada uji OAuth baru pada langkah ini.
+Pembaruan 11.31 WIB. Operator melihat Sorry, something went wrong. Lima sesi untuk aplikasi aktif memakai redirect sesuai konfigurasi, nol sesi dikonsumsi dan nol akun tersimpan. Percobaan terakhir 11.29 WIB. Periksa host halaman error dan kecocokan konfigurasi dashboard aplikasi baru.
+
+## Audit Edge setelah error di www.facebook.com
+
+Dashboard news-hoki-cuan sesuai App ID lokal. Configuration ID cocok dengan hoki-news-cuan. Login OAuth Klien, Web dan HTTPS aktif. URI Instagram sesuai. Aplikasi belum diterbitkan. Meta memberi peringatan portofolio bisnis belum terhubung. Token pengguna sistem tanpa kedaluwarsa dipilih dan terkunci. Halaman, Pixel dan Akun Instagram wajib. Dari 10 izin, instagram_basic dan pages_show_list ada, pages_read_engagement tidak dipilih. Laravel memerlukan ketiganya. Penyebab error sebelum callback belum pasti. Editor dibatalkan tanpa menyimpan. Rekomendasi uji konfigurasi terpisah dengan token pengguna dan izin minimal.
+Audit lanjutan. ID news-cuan-hoki cocok dengan .env dan Laravel CLI. Token pengguna dipilih. Sepuluh izin terpilih termasuk instagram_basic dan pages_show_list, tanpa pages_read_engagement. Ketersediaan opsi belum terkonfirmasi. Tidak menyimpan perubahan. Belum ada sesi baru saat pengecekan database.
+11.44 WIB. Dua sesi baru tidak dikonsumsi. Parameter aplikasi, konfigurasi, versi dan callback cocok dengan Laravel. Error terjadi pada dialog Facebook sebelum pemeriksaan izin di Laravel. Edge hanya mengekspos kontrol browser pada audit ulang. Periksa peran akun login dan peringatan aplikasi. Jangan gunakan ulang URL sesi.
+Audit peran dan Instagram API. Satu Administrator terdaftar, identitas sesi Facebook belum dicocokkan. Dashboard tanpa peringatan pemblokiran eksplisit yang terlihat. Izin dan fitur menunjukkan instagram_basic serta pages_show_list siap untuk pengujian, pages_read_engagement masih Tambahkan. Belum ada perubahan. Error dialog Facebook belum terdiagnosis.
+Setelah operator menambah izin, audit Edge mengonfirmasi news-cuan-hoki sesuai META_CONFIG_ID. Sebelas izin dipilih termasuk instagram_basic, pages_read_engagement dan pages_show_list. Editor ditutup tanpa menyimpan. Sebelum uji baru, tujuh sesi dan nol akun.
+11.55.40 WIB sesi kedelapan. Operator masih melihat error Facebook. Sesi belum dikonsumsi, nol akun. Delapan uji HTTPS publik lulus. Usulan isolasi dengan konfigurasi terpisah tiga izin, tanpa mengubah konfigurasi lama.
+12.51 WIB. Uji publik dari PC lulus 8/8. Root 404 dan callback Instagram tanpa parameter 400 Invalid callback sesuai desain. Alat web eksternal tidak memberi status HTTP. Hasil perangkat operator belum diketahui.
+14.17 WIB. Callback diproses. Dua percobaan terakhir oauth_failed no_match. Nol akun Instagram tersimpan. Kode mencapai penyaringan akun setelah pemeriksaan izin. Periksa akses Halaman dan tautan Instagram profesional. Penyebab daftar kosong belum diketahui.
+21 Desember 2026. PostgreSQL mencatat satu akun Instagram untuk aplikasi aktif, connected 14.47.55 WIB dan verified 14.48.03 WIB, status connected_limited. Izin publikasi belum dibuktikan. Lanjut QA akun terisi dan multi-akun sebelum sign-off G2A.

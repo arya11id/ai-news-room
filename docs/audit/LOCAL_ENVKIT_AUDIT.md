@@ -26,7 +26,7 @@ Pukul 10.47, `node tests/G0/public-https.mjs` dengan DNS biasa dan verifikasi ba
 
 - GET tanpa query untuk Instagram, Threads, Facebook Pages dan TikTok menghasilkan 400 dengan isi persis `Invalid callback`, no-store, no-referrer dan nosniff. Tidak ada cookie atau redirect. Hasil sesuai listener statis. Belum ada validasi state atau pertukaran token di endpoint publik.
 - GET root, login, callback Instagram dengan slash tambahan serta HEAD callback Threads menghasilkan 404. `node tests/G0/listener.mjs` juga lulus 54 pemeriksaan lokal.
-- Alat web eksternal tidak dapat membuka keempat URL dan tidak memberikan status HTTP. Dua alamat Cloudflare yang diuji dari PC yang sama belum membuktikan akses dari jaringan kedua. Tidak ada perubahan Cloudflare, EnvKit atau kredensial.
+- Alat web eksternal tidak dapat membuka keempat URL dan tidak memberikan status HTTP. Setelah uji awal dari PC, [GitHub Actions](https://github.com/arya11id/ai-news-room/actions/runs/50503620357) mengonfirmasi akses jaringan kedua pada 19 Desember 2026 pukul 22.15 WIB. Semua delapan pemeriksaan lulus melalui TLS 1.3. Tidak ada perubahan Cloudflare, EnvKit atau kredensial.
 
 ## Listener lokal G0 pada 18 Desember 2026
 
