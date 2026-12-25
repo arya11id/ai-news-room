@@ -1,0 +1,5 @@
+﻿# Perlindungan aset brand F03
+23 Desember 2026. Riwayat versi, pemeriksaan SHA-256, pemulihan sebagai versi baru, ekspor konfigurasi dan impor profil nonaktif. Tiga variasi logo dan riwayat masuk ZIP terenkripsi. Tautan akun dan status aktif dipertahankan saat pemulihan.
+Tes awal gagal sebelum endpoint dibuat. Uji pemulihan pertama tidak memiliki logo. Setelah pembuatan fixture di Edge, 10 file terverifikasi. Selector Batal diperjelas. Tes file riwayat hilang gagal lalu lulus setelah pencarian ZIP ditambahkan. Peninjauan otomatis sempat terhenti karena kuota. Pengulangan terakhir berhasil.
+Build lulus, 61 tes dan 1621 asersi. Edge lima lebar tanpa galat atau temuan axe. Uji terakhir memverifikasi 16 file brand, 22 unggahan privat dan 24 tabel. Database sementara dihapus. Laporan di docs/gates/F03-Brand-Profile.md.
+Pengujian terisolasi. Tidak membuat backup data operator atau menimpa profil aktual. Riwayat lama tidak direkonstruksi. Langkah berikutnya membuat cadangan baru dari aplikasi untuk data operator. G2 tetap terbuka.

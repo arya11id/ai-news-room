@@ -1,5 +1,15 @@
 # G2E · Audit OAuth 21 Desember 2026
 
+## Pembaruan 22 Desember 2026 WIB
+
+Ketiga tugas Windows sudah ON dengan nol pemicu otomatis. Start ulang saat ON mempertahankan satu proses per tugas. Tidak dilakukan stop atau reboot dalam sesi ini. Dua pengamatan heartbeat membuktikan scheduler dan worker berjalan. Pada 14.45.26 umur heartbeat 25 dan 22 detik, tanpa job gagal tercatat dalam satu jam terakhir. Pemindaian Threads terdaftar menit ke-15 setiap jam.
+
+Laravel CLI 8.5.13 memanggil SocialAccounts::verify tanpa refresh pada konfigurasi aktif. Event verified tercatat untuk Instagram Unified pukul 14.43.31, Threads 14.43.32 dan Facebook Pages 14.43.35. Identitas cocok. Ciphertext akun dan referensi grant tetap sama. Status connected_limited dan publish=false untuk ketiganya. Hasil ini tidak membuktikan izin posting, login baru atau status App Review.
+
+Listener sempat timeout pada batas 3 detik. Dua pengulangan tanpa restart lulus 54 pemeriksaan masing-masing. Delapan pemeriksaan HTTPS publik dari PC yang sama lulus. Belum ada bukti baru dari jaringan independen. Regresi terisolasi node tests/run-g1.mjs --social lulus 25 tes, 726 asersi.
+
+AC-SOC-08 masih sebagian. Waktu paling awal untuk refresh manual dari issued_at adalah 22 Desember 2026 pukul 21.08.10 WIB. Uji pengaman sebelum waktunya dengan HTTP keluar diblokir dan transaksi dibatalkan menghasilkan HTTP 409 dan ciphertext tetap. Tidak ada refresh aktual dalam pengujian ini. Pemindaian otomatis memerlukan sisa masa berlaku maksimal 14 hari. Uji aktual perlu memeriksa event refreshed, perpanjangan tanggal token, identitas yang sama, dan batas grant yang tidak berubah.
+
 **G2 terbuka. G3 belum dapat dimulai.** Kriteria diambil dari 11_TEST_PLAN.md, keputusan gate dari 12_ROADMAP_TRACEABILITY.md dan 20_OAUTH_FIRST_IMPLEMENTATION_PLAN.md. Bukti lokal menggunakan HTTP tiruan dan PostgreSQL uji. Kolom terakhir menjelaskan batas bukti dan hal yang masih perlu dilakukan.
 
 ## Inventaris

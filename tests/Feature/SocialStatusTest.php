@@ -32,10 +32,46 @@ class SocialStatusTest extends TestCase
                 'capabilities' => ['issued_at' => now()->subDays(2)->timestamp, 'publish_capability' => 'unknown', 'internal' => 'private-data', 'tasks' => $i === 2 ? ['CREATE_CONTENT'] : []]]);
         }
         $read = fn () => $this->getJson('/api/social/accounts')->assertOk()->assertDontSee('private-')->assertDontSee('access_token');
+        foreach ($read()->json() as $row) {
+            $this->patch('/api/social/accounts/'.$row['id'].'/preferences', ['primary' => true])->assertRedirect('/social');
+        }
+        $this->assertCount(3, collect($read()->json())->where('primary', true));
+        $count = DB::table('social_provider_apps')->count();
+        cache()->put('health:https', ['time' => now()->timestamp, 'failed' => ['threads']]);
+        $center = $this->get('/integrations')->assertOk()->assertDontSee('private-')
+            ->assertDontSee('access_token')->assertDontSee('app_alias')->assertDontSee('provider_app_id')
+            ->assertDontSee('fixture-secret')->viewData('page');
+        $integration = data_get($center, 'props.report');
+        $this->assertCount(4, $integration['platforms']);
+        $this->assertSame(3, $integration['connected']);
+        $this->assertSame('ok', $integration['platforms']['instagram']['callback']);
+        $this->assertSame('problem', $integration['platforms']['threads']['callback']);
+        $this->assertSame('pending', $integration['platforms']['threads']['review']);
+        $this->assertSame('grant', $integration['platforms']['threads']['accounts'][0]['accessNotice']);
+        $this->assertSame('deferred', $integration['platforms']['tiktok']['configuration']);
+        $this->assertFalse($integration['platforms']['facebook_page']['accounts'][0]['publish']);
+        $this->assertSame($count, DB::table('social_provider_apps')->count());
+        cache()->forget('health:https');
+        $this->actingAs($this->member('Viewer'))->get('/integrations')->assertForbidden();
+        $this->actingAs($this->member('Social Media'))->get('/integrations')->assertForbidden();
+        $this->actingAs($admin);
+        $brand = ['name' => 'Redaksi '.uniqid(), 'primary' => '#111111', 'accent' => '#EEEEEE',
+            'font' => 'Anton', 'template' => 'headline', 'active' => true, 'accounts' => [$rows[0]->id, $rows[1]->id]];
+        $this->post('/brands', $brand)->assertRedirect('/brands');
+        $read()->assertJsonPath('0.brand', $brand['name'])->assertJsonPath('1.brand', $brand['name'])->assertJsonPath('2.brand', null);
+        $this->postJson('/brands', ['name' => 'Lain '.uniqid()] + $brand)->assertUnprocessable()->assertJsonValidationErrors('accounts');
+        $id = DB::table('brand_profiles')->where('name', $brand['name'])->sole()->id;
+        $this->post('/brands/'.$id, ['version' => 1, 'accounts' => [$rows[1]->id]] + $brand)->assertRedirect('/brands');
+        $read()->assertJsonPath('0.brand', null)->assertJsonPath('1.primary', true)->assertJsonPath('1.publish', false);
+        $this->assertDatabaseHas('social_connection_events', ['social_account_id' => $rows[0]->id, 'event_type' => 'brand_unlinked']);
+        $this->assertDatabaseMissing('social_connection_events', ['social_account_id' => $rows[1]->id, 'event_type' => 'brand_unlinked']);
+        $this->assertDatabaseHas('social_connection_events', ['social_account_id' => $rows[1]->id, 'event_type' => 'brand_linked']);
         $read()->assertJsonCount(3)->assertJsonPath('0.tokenStatus', 'no_expiry')
             ->assertJsonPath('0.accessNotice', null)->assertJsonPath('1.accessNotice', 'grant')
             ->assertJsonPath('0.abilities.profile', true)->assertJsonPath('1.refreshable', true)
             ->assertJsonPath('1.authorizationSoon', true)->assertJsonPath('2.abilities.insights', true)
+            ->assertJsonPath('1.automaticAt', null)->assertJsonPath('1.automaticDue', false)
+            ->assertJsonPath('0.manualAt', null)->assertJsonPath('2.automaticAt', null)
             ->assertJsonPath('2.abilities.publishPermission', true)->assertJsonPath('2.publication', 'unverified')
             ->assertJsonPath('2.publish', false)->assertJsonPath('0.publication', 'permission_missing');
         $alerts = app(\App\Domain\Social\OAuthAlerts::class);
@@ -65,6 +101,9 @@ class SocialStatusTest extends TestCase
         $this->actingAs($admin);
         $rows[2]->forceFill(['capabilities' => ['tasks' => ['ANALYZE']]])->save();
         $rows[0]->forceFill(['access_token_encrypted' => null])->save();
+        $report = data_get($this->get('/integrations')->assertOk()->viewData('page'), 'props.report');
+        $this->assertSame(0, $report['platforms']['instagram']['connected']);
+        $this->assertSame('reconnect', $report['platforms']['instagram']['accounts'][0]['accessNotice']);
         $this->travel(5)->days();
         $alerts->sync();
         $this->assertNotNull(DB::table('oauth_alerts')->find($id)->resolved_at);
@@ -83,6 +122,14 @@ class SocialStatusTest extends TestCase
         $rows[2]->forceFill(['connection_status' => 'disconnected', 'access_token_encrypted' => null])->save();
         $read()->assertJsonPath('2.tokenStatus', 'disconnected')->assertJsonPath('2.abilities.publishPermission',false);
         $read()->assertJsonPath('2.accessNotice', null);
+        DB::table('social_provider_apps')->where('id', $rows[0]->provider_app_id)
+            ->update(['app_alias' => 'retired', 'review_status' => 'approved']);
+        $summary = data_get($this->get('/integrations')->assertOk()->viewData('page'), 'props.report');
+        $this->assertSame(0, $summary['connected']);
+        $this->assertSame([], $summary['platforms']['instagram']['accounts']);
+        $this->assertNull($summary['platforms']['instagram']['review']);
+        $this->assertSame([], $summary['platforms']['facebook_page']['accounts']);
+        $this->assertSame('revoked', $summary['platforms']['threads']['accounts'][0]['tokenStatus']);
         Http::assertNothingSent();
     }
 }

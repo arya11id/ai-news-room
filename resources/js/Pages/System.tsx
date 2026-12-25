@@ -5,7 +5,7 @@ const names = {
     database: 'PostgreSQL', redis: 'Redis', worker: 'Worker Redis', scheduler: 'Scheduler',
     queue: 'Antrean', failed: 'Pekerjaan gagal', disk: 'Disk penyimpanan', backup: 'Cadangan', https: 'Callback HTTPS',
 }
-const states = { ok: 'Normal', unknown: 'Belum ada data', late: 'Terlambat', busy: 'Dalam proses', problem: 'Perlu perhatian', error: 'Gagal diperiksa' }
+const states = { stopped: 'Dihentikan manual', waiting: 'Menunggu sinyal baru', ok: 'Normal', unknown: 'Belum ada data', late: 'Terlambat', busy: 'Dalam proses', problem: 'Perlu perhatian', error: 'Gagal diperiksa' }
 type Key = keyof typeof names
 type State = keyof typeof states
 type Size = { pending: number; delayed: number; reserved: number }
@@ -24,6 +24,8 @@ const size = (bytes: number) => (bytes / 2 ** 30).toLocaleString('id-ID', {maxim
 const warn = (s: State) => ['problem', 'error', 'late'].includes(s)
 
 function detail(key: Key, check: Check) {
+    if (check.state === 'stopped') return 'Jalankan newsroom start untuk mengaktifkan layanan lokal.'
+    if (check.state === 'waiting') return 'Belum ada pemeriksaan sejak layanan dimulai.'
     if (check.state === 'error') return 'Periksa layanan di EnvKit lalu coba lagi.'
     const last = check.time ? stamp(check.time) : null
     switch (key) {

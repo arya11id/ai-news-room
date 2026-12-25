@@ -40,4 +40,16 @@ class MediaController extends Controller
         return $disk->download($upload->path, 'gambar-'.$upload->id.'.'.pathinfo($upload->path, PATHINFO_EXTENSION),
             ['X-Content-Type-Options' => 'nosniff']);
     }
+
+    public function preview(PrivateUpload $upload)
+    {
+        Gate::authorize('view', $upload);
+        $disk = Storage::disk('local');
+        abort_unless($disk->exists($upload->path), 404);
+        return $disk->response($upload->path, null, [
+            'Cache-Control' => 'private, no-store',
+            'Content-Disposition' => 'inline',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
 }

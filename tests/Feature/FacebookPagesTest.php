@@ -13,6 +13,34 @@ class FacebookPagesTest extends TestCase
 
     private const CALLBACK = 'https://callback.example.test/oauth/facebook/callback';
 
+    private bool $outage = false;
+
+    public function test_outage_permission_loss_and_recovery_notifications(): void
+    {
+        $this->actingAs($this->member());
+        $this->login();
+        $this->post('/api/social/facebook_page/select', ['accounts' => ['41']])->assertRedirect('/social');
+        $account = SocialAccount::sole();
+        $path = '/api/social/facebook_page/accounts/'.$account->id.'/verify';
+        $alerts = app(\App\Domain\Social\OAuthAlerts::class);
+        foreach (['outage', 'permission'] as $failure) {
+            $this->outage = $failure === 'outage';
+            $this->permission = $failure !== 'permission';
+            $this->post($path)->assertRedirect();
+            $alerts->sync();
+            $this->assertSame('degraded', $account->fresh()->connection_status);
+            $this->getJson('/notifications/count')->assertExactJson(['unread' => 1]);
+            $this->getJson('/api/social/accounts')->assertJsonPath('0.publish', false)
+                ->assertJsonPath('0.accessNotice', 'verify')->assertDontSee('fixture-private-upstream');
+            $this->outage = false;
+            $this->permission = true;
+            $this->post($path)->assertRedirect();
+            $alerts->sync();
+            $this->assertSame('connected_limited', $account->fresh()->connection_status);
+            $this->getJson('/notifications/count')->assertExactJson(['unread' => 0]);
+        }
+    }
+
     private bool $permission = true;
 
     private bool $wrongPage = false;
@@ -29,6 +57,9 @@ class FacebookPagesTest extends TestCase
             'social.facebook_page' => ['enabled' => true, 'app_id' => '222', 'config_id' => '333', 'secret' => 'fixture-secret', 'version' => 'v27.0', 'redirect_uri' => self::CALLBACK]]);
         Http::preventStrayRequests();
         Http::fake(function ($request) {
+            if ($this->outage) {
+                return Http::response(['error' => ['message' => 'fixture-private-upstream']], 503);
+            }
             $this->assertSame('graph.facebook.com', parse_url($request->url(), PHP_URL_HOST));
             $path = parse_url($request->url(), PHP_URL_PATH);
             if ($path === '/v27.0/oauth/access_token') {

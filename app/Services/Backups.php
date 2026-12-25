@@ -28,6 +28,7 @@ class Backups
             'key' => 'backup.daily', 'value' => json_encode($time), 'updated_by' => $actor,
             'created_at' => now(), 'updated_at' => now(),
         ]], ['key'], ['value', 'updated_by', 'updated_at']);
+        ActivityLog::record($time ? 'backup.scheduled' : 'backup.disabled', $actor);
     }
 
     public function daily(): void

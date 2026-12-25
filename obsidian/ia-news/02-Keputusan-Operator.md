@@ -2,6 +2,8 @@
 
 ## Keputusan yang tetap berlaku
 
+- Publikasi situs informasi ditunda sampai development selesai. Callback OAuth tetap terpisah.
+
 - Baca dan tulis memori Obsidian setiap proses. Instruksi diberikan 21 Desember 2026.
 - antislop memakai DURING sesuai pilihan sesi. Arah UI mengikuti editorial gelap G1 dengan ENERGY 2, RHYTHM 2, MOTION 1. Jangan mengklaim Delivery Gate selesai tanpa bukti.
 - TinyFish tidak digunakan untuk sementara.

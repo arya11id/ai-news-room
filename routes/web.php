@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\AccessController;
+use App\Http\Controllers\ActivityController;
+use App\Services\ActivityLog;
 use App\Http\Controllers\MediaController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\SessionController;
@@ -23,6 +25,28 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::middleware(['auth', EnsureActive::class])->group(function () {
+    Route::middleware('can:manage-brands')->controller(\App\Http\Controllers\BrandController::class)->group(function () {
+        Route::get('/brands', 'index');
+        Route::get('/brands/{brand}/integrity', 'integrity')->whereNumber('brand');
+        Route::get('/brands/{brand}/export', 'export')->whereNumber('brand')->middleware('throttle:15,1,brand-export');
+        Route::post('/brands/import', 'import')->middleware('throttle:15,1,brand-import');
+        Route::post('/brands/{brand}/restore/{revision}', 'restore')->whereNumber(['brand', 'revision'])->middleware('throttle:15,1,brand-restore');
+        Route::get('/brands/{brand}/logo', 'logo')->whereNumber('brand');
+        Route::post('/brands/{brand?}', 'save')->whereNumber('brand')->middleware('throttle:30,1,brand-save');
+    });
+    Route::get('/integrations', \App\Http\Controllers\IntegrationController::class)->middleware('can:view-system');
+    Route::middleware('can:view-system')->controller(\App\Http\Controllers\IntegrationController::class)->group(function () {
+        Route::get('/integrations/report', 'download');
+        Route::prefix('integrations/diagnostics/{platform}')->where(['platform' => 'instagram|threads|facebook_page'])
+            ->middleware('throttle:12,1,diagnostics')->group(function () {
+                Route::post('connection/{account}', 'connection')->whereNumber('account');
+                Route::post('callback', 'callback');
+            });
+    });
+    Route::middleware('can:view-activity')->group(function () {
+        Route::get('/activity', [ActivityController::class, 'index']);
+        Route::get('/activity.csv', [ActivityController::class, 'export'])->middleware('throttle:6,1,activity-export');
+    });
     Route::controller(NotificationController::class)->middleware('can:viewAny,'.SocialAccount::class)->group(function () {
         Route::get('/notifications', 'index');
         Route::get('/notifications/count', 'count');
@@ -38,6 +62,7 @@ Route::middleware(['auth', EnsureActive::class])->group(function () {
             Route::delete('facebook_page/accounts/{account}', 'disconnect')->can('disconnect', SocialAccount::class);
             Route::delete('accounts/{account}', 'disconnect')->can('disconnect', SocialAccount::class);
             Route::middleware('can:connect,'.SocialAccount::class)->group(function () {
+                Route::patch('accounts/{account}/preferences', 'preferences');
                 Route::post('threads/connect', 'begin');
                 Route::post('facebook_page/connect', 'begin');
                 Route::post('facebook_page/finish', 'finish');
@@ -75,8 +100,14 @@ Route::middleware(['auth', EnsureActive::class])->group(function () {
             return redirect('/')->with('notice', $data['time'] ? 'Jadwal cadangan tersimpan.' : 'Jadwal cadangan dinonaktifkan.');
         })->middleware('throttle:10,1,backup-schedule');
     });
-    Route::get('/', function (Request $request) {
+    Route::get('/', function (Request $request, ActivityLog $log) {
         return Inertia::render('Dashboard', [
+            'socialAccounts' => $request->user()->can('viewAny', SocialAccount::class)
+                ? fn () => app(\App\Domain\Social\AccountDirectory::class)->dashboard() : null,
+            'operations' => $request->user()->can('view-system')
+                ? fn () => app(SystemHealth::class)->dashboard() : null,
+            'recentActivity' => $request->user()->can('view-activity')
+                ? fn () => $log->query()->limit(3)->get()->map($log->entry(...))->all() : null,
             'uploads' => $request->user()->can('create', PrivateUpload::class)
                 ? PrivateUpload::where('user_id', $request->user()->id)->latest('id')->limit(10)->get(['id', 'created_at'])
                 : [],
@@ -89,6 +120,10 @@ Route::middleware(['auth', EnsureActive::class])->group(function () {
     Route::patch('/team/{member}', [TeamController::class, 'update']);
     Route::post('/media', [MediaController::class, 'store'])->middleware('throttle:20,1');
     Route::get('/media/{upload}', [MediaController::class, 'download']);
+    Route::get('/media/{upload}/preview', [MediaController::class, 'preview'])->whereNumber('upload');
+    Route::get('/media-trial', [\App\Http\Controllers\MediaTrialController::class, 'index']);
+    Route::post('/media-trial/check', [\App\Http\Controllers\MediaTrialController::class, 'check'])
+        ->middleware('throttle:12,1,media-trial');
     Route::get('/internal/oauth/health', fn () => [
         'publishing' => false,
         'callback_configured' => filled(config('social.public_base')) && filled(config('social.hosts')),

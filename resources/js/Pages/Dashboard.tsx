@@ -1,20 +1,24 @@
-import { useForm } from '@inertiajs/react'
+import { Overview, type OverviewProps } from '../Components/Overview'
+import { Link, useForm } from '@inertiajs/react'
+import { ActivityList, type Entry } from './Activity'
 import { useRef } from 'react'
 import { BackupPanel } from '../Components/BackupPanel'
 import { AppLayout, type Member } from '../Layouts/AppLayout'
 
 type Upload = { id: number; created_at: string }
 
-export default function Dashboard({ user, uploads }: { user: Member; uploads: Upload[] }) {
+export default function Dashboard({ user, uploads, recentActivity, ...overview }: OverviewProps & { user: Member; uploads: Upload[]; recentActivity?: Entry[] }) {
     const form = useForm<{ image: File | null }>({ image: null })
     const file = useRef<HTMLInputElement>(null)
     return <AppLayout title="Ruang Redaksi">
         <h1 className="headline">Ruang Redaksi<span className="text-mark">.</span></h1>
+        <Overview {...overview} />
         <div className="mt-9 grid gap-12 border-t border-rule pt-8 md:grid-cols-[2fr_1fr]">
             <section className="min-w-0">
                 {user.upload ? <>
                     <h2 className="text-2xl font-bold">Gambar privat</h2>
                     <p className="mt-2 text-muted">Hanya Anda yang bisa mengunduh gambar di sini.</p>
+                    <Link href="/media-trial" className="mt-3 inline-flex min-h-11 items-center text-mark underline">Uji kesiapan media untuk akun sosial</Link>
                     <form className="my-7" onSubmit={event => {
                         event.preventDefault()
                         form.post('/media', { onSuccess: () => {
@@ -54,5 +58,12 @@ export default function Dashboard({ user, uploads }: { user: Member; uploads: Up
                 {user.backup && <BackupPanel />}
             </section>
         </div>
+        {user.activity && recentActivity && <section className="mt-10">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-2xl font-bold">Aktivitas terbaru</h2>
+                <Link href="/activity" className="inline-flex min-h-11 items-center text-mark underline">Lihat semua aktivitas</Link>
+            </div>
+            {recentActivity.length ? <ActivityList entries={recentActivity}/> : <p>Belum ada aktivitas tercatat.</p>}
+        </section>}
     </AppLayout>
 }

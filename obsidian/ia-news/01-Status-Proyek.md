@@ -1,5 +1,19 @@
 # Status proyek
 
+[[2026-12-23-G2E-Reviewer-Lokal]] mencatat instans uji reviewer terisolasi yang kini memiliki route HTTPS publik. Login dan batas peran lulus melalui Cloudflare dari PC operator. Callback Meta reviewer dan uji jaringan independen belum ada, sehingga App Review belum siap. G2 tetap terbuka.
+
+Usulan 22 Desember dalam [[2026-12-22-Aktivitas]] adalah indikator kesiapan refresh Threads di Akun Sosial. Belum diimplementasikan.
+
+[[2026-12-22-Aktivitas]] mencatat tes benturan refresh yang lulus serta menu Aktivitas Admin. Uji aktual Threads masih terpisah.
+
+Sebelum refresh aktual, disarankan menguji benturan refresh manual dan terjadwal dalam lingkungan uji. Lihat [[2026-12-22-QA-Meta-Manual]].
+
+[[2026-12-22-QA-Meta-Manual]] mencatat verifikasi langsung tiga koneksi Meta. Refresh aktual Threads menunggu usia minimum 24 jam. G2 tetap terbuka.
+
+Publikasi domain informasi ditunda sampai development selesai. Prioritas yang disarankan adalah uji refresh Threads G2E saat memenuhi syarat.
+
+[[2026-12-22-Halaman-Publik]] tersedia sebagai pratinjau lokal. Kontak, retensi dan penerbitan masih menunggu konfirmasi.
+
 [[2026-12-21-Audit-App-Review]] merekomendasikan penundaan pengajuan eksternal. Status resmi Meta dan verifikasi bisnis belum diketahui.
 
 [[2026-12-21-G2E]] mencatat audit seluruh 18 kriteria. Tujuh lulus lokal, delapan sebagian dan tiga ditunda. G2 belum sign-off.
@@ -61,3 +75,29 @@ Threads membaca THREADS_APP_ID, THREADS_APP_NAME dan THREADS_APP_SECRET. Nama op
 Periksa runtime dan konfigurasi aktif, lengkapi pengujian browser G2A dengan akun terisi serta callback lintas host, kemudian aktivasi dan uji OAuth akun nyata sesuai izin operator. Lanjutkan adapter Threads dan Facebook Pages. Jangan menyatakan token valid, izin publish tersedia atau review disetujui hanya karena konfigurasi terisi.
 
 Dokumen rinci ada di docs/gates/G0.md, G1.md, G2A.md dan docs/audit/LOCAL_ENVKIT_AUDIT.md. Worktree memiliki perubahan lokal yang belum dikomit. Pertahankan semuanya dan periksa git status sebelum mengedit.
+
+23 Desember 2026 · [[2026-12-23-Dashboard-Threads]] Dashboard dan refresh manual Threads lulus. Sinyal worker, scheduler dan HTTPS terlambat. G2 terbuka.
+
+23 Desember 2026 [[2026-12-23-QA-Manual-Monitoring]] QA manual lulus, tiga tugas OFF. HTTPS otomatis lulus. Refresh otomatis aktual masih tertunda.
+
+23 Desember 2026 [[2026-12-23-G2E-Ketahanan-OAuth]] QA simulasi OAuth tiga platform lulus. G2 tetap terbuka.
+
+23 Desember 2026 [[2026-12-23-G2-Multi-Account]] Pengaturan multi-account dan riwayat per akun lulus tes terisolasi. G2 tetap terbuka.
+
+23 Desember 2026 [[2026-12-23-F03-Profil-Brand]] F03 siap diuji Admin. G2 tetap terbuka.
+
+23 Desember 2026 [[2026-12-23-F03-Brand-Kit]] Brand Kit dan panduan penulisan lulus QA terisolasi. G2 tetap terbuka.
+
+23 Desember 2026 [[2026-12-23-F03-Perlindungan-Aset]] QA perlindungan aset dan pemulihan ZIP uji lulus. G2 tetap terbuka.
+
+23 Desember 2026 [[2026-12-23-G2E-Integration-Center]] Menu Integrasi tersedia bagi Admin lokal. G2 tetap terbuka.
+23 Desember 2026 [[2026-12-23-G2E-Diagnostic-Center]] Diagnostik tersedia, pengujian langsung belum dilakukan. G2 tetap terbuka.
+23 Desember 2026 [[2026-12-23-G2E-Diagnostic-Live]] Uji langsung tiga akun Meta dan tiga callback lulus 6/6. G2 terbuka.
+23 Desember 2026 [[2026-12-23-G2E-OAuth-Resilience]] Pemulihan stop/start lulus. Refresh aktual tertahan guard waktu yang sah. G2 terbuka.
+23 Desember 2026 [[2026-12-23-G2E-Refresh-Gate]] Job refresh Threads dijalankan dan tertahan guard 24 jam tanpa perubahan status. G2 terbuka.
+23 Desember 2026 [[G2E-Meta-App-Review]] Paket kepatuhan App Review Meta dibuat sebagai draf internal. Belum ada pengajuan eksternal. G2 terbuka.
+23 Desember 2026 [[2026-12-23-G2E-Compliance-Local]] Tes lima halaman kepatuhan lokal lulus. Kontak meccacoding@gmail.com terpasang dan ready=false, jadi belum siap publikasi. G2 terbuka.
+23 Desember 2026 [[2026-12-23-G2E-Compliance-Tunnel]] Host publik diterima oleh pratinjau. Kelima halaman berhasil ditampilkan melalui HTTPS dari PC operator. Draf terlihat publik. G2 tetap terbuka.
+23 Desember 2026 [[2026-12-23-G2E-Compliance-Release]] Lima halaman kepatuhan menjadi release candidate. Arya Wiratama dan email publik terpasang. Kebijakan masa simpan dipilih operator. App Review belum diajukan dan G2 terbuka.
+23 Desember 2026 [[2026-12-23-G2E-App-Review-Readiness]] URL kepatuhan dan tiga callback diperiksa. Paket App Review diperbarui. Akses reviewer ke aplikasi lokal, uji jaringan kedua dan bukti dashboard masih tertunda. G2 terbuka.
+23 Desember 2026 [[2026-12-23-G2E-Media-Trial-Audit]] Halaman pemilihan gambar privat dan akun serta pemeriksaan kesiapan server dibuat. Posting API belum aktif. Instagram dan Threads menunggu izin, Facebook Pages unverified. G2 terbuka.

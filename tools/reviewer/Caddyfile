@@ -1,0 +1,23 @@
+{
+    admin off
+    persist_config off
+    auto_https off
+    frankenphp {
+        php_ini display_errors Off
+    }
+}
+
+http://:18949 {
+    bind 127.0.0.1
+    header {
+        Cache-Control "no-store"
+        Referrer-Policy "no-referrer"
+        X-Content-Type-Options "nosniff"
+        -Server
+        -X-Powered-By
+    }
+    @unknown not host 127.0.0.1 review.guardianofnight.my.id
+    respond @unknown 421
+    root * public
+    php_server
+}

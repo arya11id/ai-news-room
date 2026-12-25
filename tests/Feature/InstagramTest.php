@@ -11,6 +11,43 @@ class InstagramTest extends TestCase
 {
     private const CALLBACK = 'https://callback.example.test/oauth/instagram/callback';
 
+    private bool $outage = false;
+
+    public function test_outage_permission_loss_and_recovery_notifications(): void
+    {
+        $this->actingAs($this->member());
+        $ticket = $this->ticket($this->begin());
+        $this->post('/api/social/instagram/finish', compact('ticket'))->assertRedirect();
+        $this->post('/api/social/instagram/select', ['accounts' => ['101']])->assertRedirect('/social');
+        $account = SocialAccount::sole();
+        $path = '/api/social/accounts/'.$account->id.'/verify';
+        $alerts = app(\App\Domain\Social\OAuthAlerts::class);
+        foreach (['outage', 'permission'] as $failure) {
+            $this->outage = $failure === 'outage';
+            $this->scope = $failure !== 'permission';
+            $this->post($path)->assertRedirect();
+            $alerts->sync();
+            $this->assertSame('degraded', $account->fresh()->connection_status);
+            $this->getJson('/notifications/count')->assertExactJson(['unread' => 1]);
+            $this->getJson('/api/social/accounts')->assertJsonPath('0.publish', false)
+                ->assertJsonPath('0.accessNotice', 'verify')->assertDontSee('fixture-private-upstream');
+            $this->outage = false;
+            $this->scope = true;
+            $this->post($path)->assertRedirect();
+            $alerts->sync();
+            $this->assertSame('connected_limited', $account->fresh()->connection_status);
+            // Verification restores identity but does not extend the one-hour token.
+            $this->getJson('/api/social/accounts')->assertJsonPath('0.accessNotice', 'renew');
+            $this->getJson('/notifications/count')->assertExactJson(['unread' => 1]);
+        }
+        $account->refresh();
+        $account->token_expires_at = now()->addDays(60);
+        $account->save();
+        $alerts->sync();
+        $this->getJson('/notifications/count')->assertExactJson(['unread' => 0]);
+        $this->assertSame('connected_limited', $account->connection_status);
+    }
+
     private string $token = 'fixture-private-token';
 
     private bool $scope = true;
@@ -23,6 +60,9 @@ class InstagramTest extends TestCase
             'social.instagram' => ['enabled' => true, 'app_id' => '123', 'secret' => 'fixture-secret', 'config_id' => '456', 'version' => 'v23.0']]);
         Http::preventStrayRequests();
         Http::fake(function ($request) {
+            if ($this->outage) {
+                return Http::response(['error' => ['message' => 'fixture-private-upstream']], 503);
+            }
             $path = parse_url($request->url(), PHP_URL_PATH);
             $this->assertStringStartsWith('https://graph.facebook.com/v23.0/', $request->url());
             $this->assertStringNotContainsString('fixture-', $request->url());
@@ -75,6 +115,43 @@ class InstagramTest extends TestCase
         $this->actingAs($this->member())->post('/api/social/instagram/connect')->assertStatus(503);
         $this->get(self::CALLBACK)->assertStatus(400);
         Http::assertNothingSent();
+    }
+
+    public function test_account_preferences_are_isolated_and_defaults_are_exclusive(): void
+    {
+        $admin = $this->member();
+        $this->actingAs($admin);
+        $ticket = $this->ticket($this->begin());
+        $this->post('/api/social/instagram/finish', compact('ticket'))->assertRedirect();
+        $this->post('/api/social/instagram/select', ['accounts' => ['101', '102']])->assertRedirect();
+        [$one, $two] = SocialAccount::orderBy('id')->get()->all();
+        $path = fn ($a) => '/api/social/accounts/'.$a->id.'/preferences';
+        $profile = ['alias' => 'Pagi', 'media' => 'Redaksi'];
+        $this->actingAs($this->member('Viewer'))->patchJson($path($one), $profile)->assertForbidden();
+        $this->actingAs($admin)->patchJson($path($one), ['alias' => str_repeat('a', 81), 'media' => null])->assertUnprocessable();
+        $this->patch($path($one), $profile)->assertRedirect();
+        $rows = fn () => collect($this->getJson('/api/social/accounts')->assertOk()->json())->keyBy('id');
+        $this->assertSame('Pagi', $rows()[$one->id]['alias']);
+        $this->assertNull($rows()[$two->id]['media']);
+        foreach ([$one, $two] as $account) {
+            $this->patch($path($account), ['primary' => true])->assertRedirect();
+            $this->assertSame([$account->id], $rows()->where('primary', true)->keys()->all());
+        }
+        $this->patch($path($one), ['primary' => false])->assertRedirect();
+        $this->assertTrue($rows()[$two->id]['primary']);
+        $this->assertSame('Redaksi', $rows()[$one->id]['media']);
+        $this->assertFalse($rows()[$one->id]['publish']);
+        $this->assertTrue($one->getRawOriginal('access_token_encrypted') === $one->fresh()->getRawOriginal('access_token_encrypted'));
+        $entries = app(\App\Services\ActivityLog::class)->query(['account' => $one->id])->get();
+        $this->assertTrue($entries->contains('action', 'preferences_updated'));
+        $csv = $this->get('/activity.csv?account='.$one->id)->assertOk()->streamedContent();
+        $this->assertStringContainsString('Akun #'.$one->id, $csv);
+        $this->assertStringNotContainsString('Akun #'.$two->id, $csv);
+        $this->assertStringNotContainsString('Pagi', $csv);
+        $this->assertSame([$one->id], $entries->pluck('target')->unique()->values()->all());
+        $this->delete('/api/social/accounts/'.$two->id)->assertRedirect();
+        $this->assertCount(0, $rows()->where('primary', true));
+        $this->patchJson($path($two), ['primary' => true])->assertUnprocessable();
     }
 
     public function test_two_accounts_reconnect_verify_and_disconnect_are_isolated(): void

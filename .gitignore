@@ -24,11 +24,15 @@ Homestead.json
 
 /public/build
 /storage/pail
+/storage/reviewer/
 .env.backup
 .env.production
 .phpactor.json
 auth.json
 /.phpunit.cache/
 /test-results/
+/dist/compliance/
+/dist/newsroom-pages.zip
 /.env.testing
 cloudflared.exe
+/storage/framework/newsroom-cycle.txt

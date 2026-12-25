@@ -1,4 +1,6 @@
-import { router, usePage } from '@inertiajs/react'
+import { AccountSettings, type Preferences } from '../Components/AccountSettings'
+import { Link, router, usePage, usePoll } from '@inertiajs/react'
+import { RefreshReadiness, type Timing } from '../Components/Overview'
 import { VerificationToast } from '../Components/VerificationToast'
 import { useEffect, useState } from 'react'
 import { AppLayout } from '../Layouts/AppLayout'
@@ -25,12 +27,13 @@ const reasons = {
     task_missing: 'Akses membuat konten di Halaman belum tercatat.',
     unverified: 'Izin posting tercatat. Kemampuan menerbitkan belum diuji.',
 }
-type Account = {
+type Account = Timing & Preferences & {
+    brand: string | null
     accessNotice: keyof typeof accessMessages | null
     id: number; username: string | null; platform: 'instagram' | 'threads' | 'facebook_page'
     previousLogin: boolean; status: string; verified: string | null; tasks: string[]
     tokenStatus: keyof typeof tokenLabels; expires: string | null; grantExpires: string | null
-    authorizationSoon: boolean; refreshable: boolean
+    authorizationSoon: boolean
     abilities: { profile: boolean; insights: boolean; publishPermission: boolean }
     publication: keyof typeof reasons
 }
@@ -90,11 +93,24 @@ export default function Social({ accounts, choices, threadsChoices, pageChoices 
     const [confirm, setConfirm] = useState<number>()
     const ready = providers.instagram.configured
     const verified = usePage().flash?.verified
+    usePoll(60000, { only: ['accounts', 'providers', 'unread'] })
     const [warningsOnly, setWarningsOnly] = useState(false)
     const warnings = accounts.filter(a => a.accessNotice && !a.previousLogin)
     const filtered = warningsOnly && warnings.length > 0
-    const visible = (filtered ? warnings : accounts).filter(a => (a.username ?? '').toLowerCase().includes(query.trim().replace(/^@/, '').toLowerCase()))
-        .sort((a,b) => Number(a.previousLogin) - Number(b.previousLogin))
+    const activity = usePage<{ user: { activity: boolean } }>().props.user.activity
+    const [platformFilter, setPlatform] = useState('')
+    const [health, setHealth] = useState('')
+    const [group, setGroup] = useState('')
+    const groups = [...new Set(accounts.flatMap(a => a.media ? [a.media] : []))].sort((a,b) => a.localeCompare(b, 'id'))
+    const search = query.trim().replace(/^@/, '').toLowerCase()
+    const reset = () => { setQuery(''); setPlatform(''); setHealth(''); setGroup(''); setWarningsOnly(false) }
+    const visible = (filtered ? warnings : accounts).filter(a => {
+        const condition = a.previousLogin ? 'old' : a.status === 'disconnected' ? 'off'
+            : a.accessNotice || !a.status.startsWith('connected_') || !providers[a.platform]?.configured ? 'warning' : 'ok'
+        return (!platformFilter || a.platform === platformFilter) && (!health || health === condition)
+            && (!group || (group === '-' ? !a.media : a.media === group.slice(1)))
+            && [a.username, a.alias, a.media, a.brand].some(s => (s ?? '').toLowerCase().includes(search))
+    }).sort((a,b) => Number(a.previousLogin) - Number(b.previousLogin) || Number(!!b.primary) - Number(!!a.primary))
 
     function send(path: string, data: Record<string, string | string[]> = {}, remove = false) {
         setBusy(true)
@@ -167,14 +183,38 @@ export default function Social({ accounts, choices, threadsChoices, pageChoices 
                 <h2 className="text-xl font-bold">Daftar akun</h2>
                 {warnings.length > 0 && <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-l-2 border-mark pl-4">
                     <p role="status">{warnings.length} akun memiliki peringatan akses.</p>
-                    <button className="secondary" onClick={() => { setQuery(''); setWarningsOnly(!filtered) }}>
+                    <button className="secondary" onClick={() => { reset(); setWarningsOnly(!filtered) }}>
                         {filtered ? 'Tampilkan semua akun' : 'Lihat peringatan'}
                     </button>
                 </div>}
                 {!accounts.length ? <p className="mt-3 text-muted">Belum ada akun sosial yang terhubung.</p> : <>
                     <p className="mt-2 text-sm text-muted">Status berdasarkan pemeriksaan terakhir. Gunakan Verifikasi untuk memeriksa akses terbaru.</p>
-                    <label htmlFor="account-search" className="mt-5 block text-sm">Cari nama pengguna atau Halaman</label>
+                    <label htmlFor="account-search" className="mt-5 block text-sm">Cari nama pengguna, Halaman, alias, brand, atau grup</label>
                     <input id="account-search" type="search" className="field mt-2" value={query} onChange={e => setQuery(e.target.value)} />
+                    <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                        <label className="min-w-0 text-sm">Platform
+                            <select className="field mt-2" value={platformFilter} onChange={e => setPlatform(e.target.value)}>
+                                <option value="">Semua platform</option><option value="instagram">Instagram</option>
+                                <option value="threads">Threads</option><option value="facebook_page">Facebook Pages</option>
+                            </select>
+                        </label>
+                        <label className="min-w-0 text-sm">Kondisi koneksi
+                            <select className="field mt-2" value={health} onChange={e => setHealth(e.target.value)}>
+                                <option value="">Semua kondisi</option><option value="ok">Normal</option>
+                                <option value="warning">Perlu perhatian</option><option value="off">Terputus</option><option value="old">Login lama</option>
+                            </select>
+                        </label>
+                        <label className="min-w-0 text-sm">Grup media
+                            <select className="field mt-2" value={group} onChange={e => setGroup(e.target.value)}>
+                                <option value="">Semua grup</option><option value="-">Tanpa grup</option>
+                                {groups.map(g => <option key={g} value={'+' + g}>{g}</option>)}
+                            </select>
+                        </label>
+                    </div>
+                    <div className="mt-3 flex min-h-11 flex-wrap items-center justify-between gap-2 text-sm">
+                        <span aria-live="polite">{visible.length} dari {accounts.length} akun</span>
+                        {(query || platformFilter || health || group || filtered) && <button className="min-h-11 underline" onClick={reset}>Hapus filter</button>}
+                    </div>
                     {!visible.length && <p role="status" className="mt-4">Tidak ada akun yang cocok.</p>}
                     <ul className="mt-3 divide-y divide-rule">{visible.map(a => {
                         const threads = a.platform === 'threads'
@@ -187,7 +227,16 @@ export default function Social({ accounts, choices, threadsChoices, pageChoices 
                                 <h3 className="text-lg font-bold">{page ? 'Facebook · ' : threads ? 'Threads @' : 'Instagram @'}{a.username ?? a.id}</h3>
                                 <span className={a.previousLogin ? 'text-muted' : a.status.startsWith('connected_') ? 'font-semibold text-mark' : 'text-danger'}>{a.previousLogin ? 'Koneksi lama' : labels[a.status] ?? 'Perlu diperiksa'}</span>
                             </div>
+                            {(a.alias || a.media || a.primary) && <p className="mt-1 wrap-anywhere">
+                                {a.primary && <strong className="mr-3 text-mark">Akun utama</strong>}
+                                {[a.alias, a.media].filter(Boolean).join(' · ')}
+                            </p>}
+                            {a.brand && <p className="mt-1 wrap-anywhere text-muted">Brand · {a.brand}</p>}
+                            {activity && <Link href={'/activity?account=' + a.id} className="inline-flex min-h-11 items-center text-sm underline underline-offset-4">
+                                Riwayat akun #{a.id}
+                            </Link>}
                             {a.previousLogin ? <p className="mt-2 text-sm text-muted">Konfigurasi login lama tersimpan. Koneksi ini tidak digunakan untuk publikasi.</p> : <AccessDetails account={a} />}
+                            {active && configured && <RefreshReadiness account={a} />}
                             {!a.previousLogin && a.accessNotice && <p className="mt-4 border-l-2 border-mark pl-3 text-sm">
                                 {!configured ? 'Konfigurasi koneksi belum aktif. Hubungi Admin.' : accessMessages[a.accessNotice]}
                             </p>}
@@ -198,6 +247,8 @@ export default function Social({ accounts, choices, threadsChoices, pageChoices 
                                     <button className="secondary text-danger" disabled={busy} onClick={() => send(path, {}, true)}>Ya, putuskan</button>
                                 </div>
                             </div> : <div className="mt-4 flex flex-wrap gap-3">
+                                {connect && !a.previousLogin && <AccountSettings account={a} disabled={busy} groups={groups}
+                                    current={accounts.find(item => item.platform === a.platform && item.primary)?.username ?? undefined} />}
                                 {connect && configured && active && <button className="secondary" disabled={busy} onClick={() => send(path + '/verify')}>Verifikasi</button>}
                                 {connect && configured && <button className="secondary" disabled={busy} onClick={() => send(path + '/reconnect')}>Hubungkan ulang</button>}
                                 {connect && configured && threads && a.refreshable && <button className="secondary" disabled={busy} onClick={() => send(path + "/refresh")}>Perbarui akses</button>}

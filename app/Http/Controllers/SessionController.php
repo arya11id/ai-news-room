@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\RedirectResponse;
+use App\Services\ActivityLog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
@@ -27,16 +28,19 @@ class SessionController extends Controller
 
         $request->session()->regenerate();
         $request->user()->forceFill(['last_login_at' => now()])->save();
+        ActivityLog::record('session.login', $request->user()->id);
 
         return redirect()->intended('/');
     }
 
     public function destroy(Request $request): RedirectResponse
     {
+        $actor = $request->user()->id;
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
         Inertia::clearHistory();
+        ActivityLog::record('session.logout', $actor);
 
         return redirect('/login');
     }

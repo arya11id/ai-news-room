@@ -2,7 +2,7 @@ import { Head, Link, router, usePage } from '@inertiajs/react'
 import { type PropsWithChildren, useEffect, useState } from 'react'
 import { NotificationBell } from '../Components/NotificationBell'
 
-export type Member = { id: number; name: string; email: string; roles: string[]; manageTeam: boolean; upload: boolean; backup: boolean; system: boolean; social: boolean }
+export type Member = { id: number; name: string; email: string; roles: string[]; brands: boolean; manageTeam: boolean; upload: boolean; backup: boolean; system: boolean; social: boolean; activity: boolean }
 type Shared = { user: Member | null; notice: string | null; unread: number }
 
 export function AppLayout({ title, children }: PropsWithChildren<{ title: string }>) {
@@ -37,8 +37,8 @@ export function AppLayout({ title, children }: PropsWithChildren<{ title: string
             <span className="font-display text-2xl uppercase">AI Newsroom</span>
             {user ? <>
                 <nav aria-label="Menu redaksi" className="order-last flex w-full flex-wrap gap-x-6 sm:order-none sm:w-auto">
-                    {([['/', 'Ruang Redaksi'], ...(user.social ? [['/social', 'Akun Sosial']] : []), ...(user.manageTeam ? [['/team', 'Tim & Akses']] : []), ...(user.system ? [['/system', 'Status Sistem']] : [])]).map(([href, label]) =>
-                        <Link key={href} href={href} aria-current={url === href ? 'page' : undefined}
+                    {([['/', 'Ruang Redaksi'], ...(user.social ? [['/social', 'Akun Sosial']] : []), ...(user.brands ? [['/brands', 'Profil Brand']] : []), ...(user.activity ? [['/activity', 'Aktivitas']] : []), ...(user.manageTeam ? [['/team', 'Tim & Akses']] : []), ...(user.system ? [['/integrations', 'Integrasi'], ['/system', 'Status Sistem']] : [])]).map(([href, label]) =>
+                        <Link key={href} href={href} aria-current={url.split('?')[0] === href ? 'page' : undefined}
                             className="inline-flex min-h-11 items-center border-b-2 border-transparent text-muted aria-[current=page]:border-mark aria-[current=page]:font-bold aria-[current=page]:text-paper">{label}</Link>)}
                 </nav>
                 <div className="flex items-center gap-3">

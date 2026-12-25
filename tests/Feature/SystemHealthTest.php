@@ -16,6 +16,8 @@ class SystemHealthTest extends TestCase
         }
         foreach (['Viewer', 'KOL Specialist', 'Social Media'] as $role) {
             $this->actingAs($this->member($role))->get('/system')->assertForbidden();
+            $this->getJson('/integrations/report')->assertForbidden();
+            $this->postJson('/integrations/diagnostics/threads/callback')->assertForbidden();
             $this->get('/system/status')->assertForbidden();
         }
         Http::fake();
@@ -24,6 +26,30 @@ class SystemHealthTest extends TestCase
             ->assertJsonPath('checks.redis.state', 'ok')->assertJsonPath('checks.disk.state', 'ok')
             ->assertDontSee(config('app.key'), false)->assertDontSee(config('database.connections.pgsql.database'));
         Http::assertNothingSent();
+    }
+
+    public function test_manual_cycle_rejects_previous_signals_and_recovers(): void
+    {
+        config(['cache.default' => 'array']);
+        $health = new class extends SystemHealth {
+            public array $cycle = [];
+            protected function manualCycle(): array { return $this->cycle; }
+        };
+        $time = now()->timestamp;
+        cache()->put('health:worker', $time);
+        cache()->put('scheduler:last_run', now()->toISOString());
+        cache()->put('health:https', ['time' => $time, 'failed' => []]);
+        foreach (['stop' => 'stopped', 'start' => 'waiting'] as $mode => $expected) {
+            $health->cycle = [$mode, $time];
+            $checks = $health->dashboard()['checks'];
+            foreach (['worker', 'scheduler', 'https'] as $key) {
+                $this->assertSame($expected, $checks[$key]['state']);
+            }
+        }
+        $health->cycle = ['start', $time - 1];
+        $this->assertSame('ok', $health->report()['checks']['worker']['state']);
+        $this->travel(4)->minutes();
+        $this->assertSame('late', $health->dashboard()['checks']['worker']['state']);
     }
 
     public function test_heartbeat_expiry_and_recovery_are_recorded_once(): void
@@ -49,6 +75,22 @@ class SystemHealthTest extends TestCase
         $health = app(SystemHealth::class);
         $health->callbacks();
         Http::assertSentCount(4);
+        $this->actingAs($this->member());
+        $this->postJson('/integrations/diagnostics/threads/callback')->assertJsonPath('result', 'callback_failed');
+        $this->postJson('/integrations/diagnostics/instagram/callback')->assertJsonPath('result', 'ok');
+        Http::assertSentCount(6);
+        $lock = \Illuminate\Support\Facades\Cache::lock('integration:facebook_page:callback:', 120);
+        $this->assertTrue($lock->get());
+        try {
+            $this->postJson('/integrations/diagnostics/facebook_page/callback')->assertStatus(409);
+        } finally {
+            $lock->release();
+        }
+        for ($i = 0; $i < 9; $i++) {
+            $this->postJson('/integrations/diagnostics/facebook_page/callback')->assertJsonPath('result', 'ok');
+        }
+        $this->postJson('/integrations/diagnostics/threads/callback')->assertTooManyRequests();
+        Http::assertSentCount(15);
         $this->assertSame('problem', $health->report()['checks']['https']['state']);
         $this->assertSame(['threads'], $health->report()['checks']['https']['failed']);
     }

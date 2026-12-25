@@ -31,6 +31,8 @@ class AppServiceProvider extends ServiceProvider
         $localAdmin = fn (User $user) => app()->environment('local', 'testing') && $user->is_active && $user->roles->contains(fn ($role) => $role->name === 'Admin' && $role->guard_name === 'web');
         Gate::define('manage-backups', $localAdmin);
         Gate::define('view-system', $localAdmin);
+        Gate::define('view-activity', $localAdmin);
+        Gate::define('manage-brands', $localAdmin);
         RateLimiter::for('login', function (Request $request) {
             $key = Str::lower((string) $request->string('email')).'|'.$request->ip();
 

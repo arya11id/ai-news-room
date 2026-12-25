@@ -43,11 +43,19 @@ if (!modules.split(/\r?\n/).includes('pdo_pgsql')) phpArgs.push('-d', 'extension
 const run = (...args) => execFileSync(php, [...phpArgs, ...args], options)
 
 run('tests/Support/guard.php')
+if (process.argv.includes('--brand-drill')) {
+    run('tools/windows/restore-drill.php', 'test-drill')
+    process.exit(0)
+}
 if (process.argv.includes('--social')) {
     run('vendor/bin/phpunit', '--colors=never', '--filter', 'InstagramTest|ThreadsTest|FacebookPagesTest|SocialStatusTest|OAuthStateTest|MockProviderTest')
     process.exit(0)
 }
-if (process.argv.includes('--social-browser')) {
+if (process.argv.includes('--integration-browser')) {
+    env.INTEGRATION_BROWSER_ONLY = '1'
+} else if (process.argv.includes('--brand-browser')) {
+    env.BRAND_BROWSER_ONLY = '1'
+} else if (process.argv.includes('--social-browser')) {
     env.SOCIAL_BROWSER_ONLY = '1'
 } else {
     run('vendor/bin/phpunit', '--colors=never')
@@ -56,7 +64,7 @@ if (process.argv.includes('--social-browser')) {
     run('artisan', 'queue:failed')
 }
 
-if (process.argv.includes('--browser') || process.argv.includes('--social-browser')) {
+if (process.argv.includes('--browser') || process.argv.includes('--social-browser') || env.BRAND_BROWSER_ONLY || env.INTEGRATION_BROWSER_ONLY) {
     assert.ok(!existsSync('public/hot') && existsSync('public/build/manifest.json'), 'Run npm run build with Vite dev server stopped')
     assert.ok(existsSync(runtime), 'Missing EnvKit FrankenPHP binary')
     await new Promise((resolve, reject) => {

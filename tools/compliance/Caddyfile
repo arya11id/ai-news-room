@@ -1,0 +1,14 @@
+{
+    admin off
+    persist_config off
+    auto_https off
+}
+http://:18947 {
+    bind 127.0.0.1
+    @unknown not host 127.0.0.1 newsroom.guardianofnight.my.id
+    respond @unknown 421
+
+    root * dist/compliance
+    try_files {path} {path}.html
+    file_server
+}

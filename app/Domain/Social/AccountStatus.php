@@ -57,14 +57,26 @@ final class AccountStatus
         $threads = $account->platform === 'threads';
         $direct = $account->platform === 'instagram' && str_starts_with((string) $account->app_alias, 'ig-direct-');
         $issued = $account->capabilities['issued_at'] ?? null;
-        $auto = ($direct || ($threads && $grant)) && is_int($issued) && $issued > 0 && $issued <= $now->copy()->subDay()->timestamp;
+        $eligible = null;
+        $automatic = null;
+        if ($active && $expires && ($direct || ($threads && $grant)) && is_int($issued) && $issued > 0) {
+            $first = Carbon::createFromTimestampUTC($issued)->addDay();
+            $end = $grant && $grant->lt($expires) ? $grant : $expires;
+            if ($first->lt($end)) {
+                $eligible = $first;
+                $window = $expires->copy()->subDays(14)->max($first);
+                if ($window->lt($end)) {
+                    $automatic = $window;
+                }
+            }
+        }
         $notice = match (true) {
             $previous || $status === 'disconnected' => null,
             in_array($status, ['revoked', 'expired'], true), $token === 'missing', $account->grant_state !== 'active' => 'reconnect',
             $threads && (! $grant || ! $expires) => 'reconnect',
             $grant && $grant->lte($soon) => 'grant',
             $status === 'degraded' => 'verify',
-            $token === 'expiring' => $auto ? 'automatic' : 'renew',
+            $token === 'expiring' => $automatic ? 'automatic' : 'renew',
             default => null,
         };
 
@@ -76,7 +88,10 @@ final class AccountStatus
             'verified' => $account->verified_at ? Carbon::parse($account->verified_at)->toISOString() : null,
             'expires' => $expires?->toISOString(), 'grantExpires' => $grant?->toISOString(),
             'authorizationSoon' => $active && $grant && $grant->lte($soon),
-            'refreshable' => $active && $threads && $expires && $auto,
+            'manualAt' => $threads ? $eligible?->toISOString() : null,
+            'refreshable' => $threads && $eligible && $eligible->lte($now),
+            'automaticAt' => $automatic?->toISOString(),
+            'automaticDue' => $automatic && $automatic->lte($now),
             'abilities' => [
                 'profile' => $profile,
                 'insights' => match ($account->platform) {

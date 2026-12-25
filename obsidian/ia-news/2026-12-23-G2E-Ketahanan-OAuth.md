@@ -1,0 +1,5 @@
+﻿# G2E QA ketahanan OAuth
+23 Desember 2026. Simulasi terisolasi dengan HTTP palsu, PostgreSQL uji dan Redis uji. Tidak ada panggilan Meta aktual atau perubahan akun operator.
+Tes awal mereproduksi kegagalan verifikasi lama yang dapat menimpa pencabutan akses. SocialAccounts sekarang memeriksa status dan grant di bawah kunci transaksi untuk hasil sukses maupun gagal. Konflik ditolak 409.
+Threads menguji kedaluwarsa tanpa panggilan API, pencabutan, izin hilang, 429 dan 503, pemulihan, deduplikasi dan penutupan notifikasi. Instagram dan Facebook Pages menguji kehilangan izin, 503 dan verifikasi ulang. Penghitung callback antar tes Threads sempat menghasilkan 429 sehingga klien uji dipisahkan. Rute fixture Instagram dikoreksi setelah 404. Setelah verifikasi token satu jam, peringatan berubah menjadi renew sampai masa akses simulasi diperpanjang.
+node tests/run-g1.mjs lulus 56 tes dan 1405 asersi, lock Redis, worker uji dan scheduler. Belum menguji refresh otomatis aktual atau seluruh varian login Instagram. TikTok tertunda dan G2 belum ditutup.

@@ -65,7 +65,7 @@ export function BackupPanel() {
 
     return <section className="mt-8 border-t border-rule pt-6" aria-labelledby="backup-heading">
         <h2 id="backup-heading" className="text-xl font-bold">Cadangan</h2>
-        <p className="mt-2 text-sm text-muted">Simpan database dan gambar privat dalam ZIP terenkripsi di PC ini.</p>
+        <p className="mt-2 text-sm text-muted">ZIP terenkripsi di PC ini memuat database, gambar privat, logo brand, dan riwayat versinya.</p>
         <div className="mt-4 min-h-12 text-sm" aria-live="polite">
             {problem ? <p className="error">{problem}</p>
                 : !data ? 'Memuat status cadangan…'

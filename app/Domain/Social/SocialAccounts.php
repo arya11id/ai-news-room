@@ -88,8 +88,57 @@ final class SocialAccounts
             if ($account->grant_id) {
                 $this->release($account->grant_id);
             }
+            AccountPreferences::clearPrimary($account);
             $this->event($actor, 'disconnected', $account);
         });
+    }
+
+    public function diagnose(SocialAccount $account): void
+    {
+        $this->inspect($account, false, true);
+    }
+
+    private function inspect(SocialAccount $account, bool $refresh, bool $diagnostic = false): AccountDiscovery
+    {
+        $grant = SocialAuthGrant::where('provider_app_id', $account->provider_app_id)
+            ->where('status', 'active')->find($account->grant_id);
+        if (! $grant || $account->connection_status === 'revoked') {
+            throw new MetaFailure('invalid_token');
+        }
+        $token = $account->access_token_encrypted;
+        if (! $token) {
+            throw new MetaFailure('invalid_token');
+        }
+        $expires = $account->token_expires_at?->timestamp ?? 0;
+        if ($diagnostic && ($account->token_expires_at?->isPast() || ($grant->grant_expires_at && now()->gte($grant->grant_expires_at)) || $account->connection_status === 'expired')) {
+            throw new MetaFailure('expired');
+        }
+        if ($this->provider instanceof ThreadsOAuthProvider) {
+            if ($expires <= now()->timestamp || ! $grant->grant_expires_at || now()->gte($grant->grant_expires_at)) {
+                throw new MetaFailure('expired');
+            }
+        }
+        if ($this->provider instanceof FacebookPagesProvider) {
+            if (! $grant->access_token_encrypted) {
+                throw new MetaFailure('invalid_token');
+            }
+            $this->provider->checkPage($account->platform_account_id, $token);
+            $result = $this->provider->inspect($grant->access_token_encrypted, $expires);
+        } elseif ($refresh) {
+            abort_unless($this->provider instanceof ThreadsOAuthProvider || $this->provider instanceof InstagramLoginProvider, 404);
+            abort_unless(in_array($account->connection_status, ['connected_limited', 'connected_ready', 'degraded'], true), 409);
+            if ($expires <= now()->timestamp) {
+                throw new MetaFailure('expired');
+            }
+            abort_if(($account->capabilities['issued_at'] ?? PHP_INT_MAX) > now()->subDay()->timestamp, 409);
+            $result = $this->provider->refresh($token);
+        } else {
+            $result = $this->provider->inspect($token, $expires);
+        }
+        if (! isset($result->accounts[$account->platform_account_id]) || $grant->provider_user_id !== $result->subject) {
+            throw new MetaFailure('identity_changed');
+        }
+        return $result;
     }
 
     public function verify(?User $actor, SocialAccount $account, bool $refresh = false): bool
@@ -98,41 +147,7 @@ final class SocialAccounts
         $reason = null;
         $result = null;
         try {
-            $grant = SocialAuthGrant::where('provider_app_id', $account->provider_app_id)
-                ->where('status', 'active')->find($account->grant_id);
-            if (! $grant || $account->connection_status === 'revoked') {
-                throw new MetaFailure('invalid_token');
-            }
-            $token = $account->access_token_encrypted;
-            if (! $token) {
-                throw new MetaFailure('invalid_token');
-            }
-            $expires = $account->token_expires_at?->timestamp ?? 0;
-            if ($this->provider instanceof ThreadsOAuthProvider) {
-                if ($expires <= now()->timestamp || ! $grant->grant_expires_at || now()->gte($grant->grant_expires_at)) {
-                    throw new MetaFailure('expired');
-                }
-            }
-            if ($this->provider instanceof FacebookPagesProvider) {
-                if (! $grant->access_token_encrypted) {
-                    throw new MetaFailure('invalid_token');
-                }
-                $this->provider->checkPage($account->platform_account_id, $token);
-                $result = $this->provider->inspect($grant->access_token_encrypted, $expires);
-            } elseif ($refresh) {
-                abort_unless($this->provider instanceof ThreadsOAuthProvider || $this->provider instanceof InstagramLoginProvider, 404);
-                abort_unless(in_array($account->connection_status, ['connected_limited', 'connected_ready', 'degraded'], true), 409);
-                if ($expires <= now()->timestamp) {
-                    throw new MetaFailure('expired');
-                }
-                abort_if(($account->capabilities['issued_at'] ?? PHP_INT_MAX) > now()->subDay()->timestamp, 409);
-                $result = $this->provider->refresh($token);
-            } else {
-                $result = $this->provider->inspect($token, $expires);
-            }
-            if (! isset($result->accounts[$account->platform_account_id]) || $grant->provider_user_id !== $result->subject) {
-                throw new MetaFailure('identity_changed');
-            }
+            $result = $this->inspect($account, $refresh);
         } catch (MetaFailure $e) {
             $reason = $e->reason;
         } catch (DecryptException) {
@@ -143,9 +158,12 @@ final class SocialAccounts
             DB::table('social_provider_apps')->where('id', $account->provider_app_id)->lockForUpdate()->first();
             $fresh = SocialAccount::lockForUpdate()->findOrFail($account->id);
             abort_unless($account->getRawOriginal('access_token_encrypted') === $fresh->getRawOriginal('access_token_encrypted'), 409);
+            // A delayed provider failure must not undo a concurrent revocation or reconnect.
+            abort_unless($fresh->grant_id === $account->grant_id
+                && $fresh->connection_status === $account->connection_status, 409);
             if (! $reason) {
-                abort_unless($fresh->grant_id === $account->grant_id && $fresh->connection_status === $account->connection_status
-                    && SocialAuthGrant::whereKey($fresh->grant_id)->where('status', 'active')->where('provider_user_id', $result->subject)->exists(), 409);
+                abort_unless(SocialAuthGrant::whereKey($fresh->grant_id)->where('status', 'active')
+                    ->where('provider_user_id', $result->subject)->exists(), 409);
             }
             $fresh->connection_status = match ($reason) {
                 null => 'connected_limited','expired' => 'expired','invalid_token' => 'revoked',default => 'degraded',

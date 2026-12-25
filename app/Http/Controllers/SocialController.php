@@ -44,6 +44,17 @@ final class SocialController
             'threads' => ['configured' => $this->threads->enabled(), 'publishing' => false]];
     }
 
+    public function preferences(Request $request, SocialAccount $account, \App\Domain\Social\AccountPreferences $preferences)
+    {
+        $label = ['present', 'nullable', 'string', 'max:80', 'not_regex:/[\p{Cc}\p{Cf}]/u'];
+        $data = $request->validate($request->has('primary')
+            ? ['primary' => ['required', 'boolean']]
+            : ['alias' => $label, 'media' => $label]);
+        $preferences->save($account, $request->user()->id, $data);
+
+        return redirect('/social')->with('notice', 'Pengaturan akun disimpan.');
+    }
+
     public function accounts(): array
     {
         return app(AccountDirectory::class)->accounts();
@@ -208,8 +219,35 @@ final class SocialController
     public function refresh(Request $r, SocialAccount $account)
     {
         $this->current($account);
-        $ok = Cache::lock('threads-refresh:'.$account->id, 45)->block(2, fn () => $this->store->verify($r->user(), $account->fresh(), true)
-        );
+        try {
+            $lock = Cache::lock('threads-refresh:'.$account->id, 45);
+            $acquired = $lock->get();
+        } catch (\Predis\CommunicationException) {
+            $this->store->event($r->user(), 'refresh_blocked', $account, 'lock_unavailable');
+            abort(503, 'Layanan pembaruan akses belum tersedia.');
+        }
+        if (! $acquired) {
+            $this->store->event($r->user(), 'refresh_blocked', $account, 'refresh_busy');
+            if ($r->header('X-Inertia')) {
+                return redirect('/social')->with('notice', 'Pembaruan akses sedang berjalan.');
+            }
+            abort(409, 'Pembaruan akses sedang berjalan.');
+        }
+        try {
+            $fresh = $account->fresh();
+            abort_unless($fresh, 404);
+            $issued = $fresh->capabilities['issued_at'] ?? null;
+            if (! is_int($issued) || $issued <= 0 || $issued > now()->subDay()->timestamp) {
+                $this->store->event($r->user(), 'refresh_blocked', $fresh, 'too_early');
+                if ($r->header('X-Inertia')) {
+                    return redirect('/social')->with('notice', 'Akses belum memenuhi syarat pembaruan.');
+                }
+                abort(409, 'Akses belum memenuhi syarat pembaruan.');
+            }
+            $ok = $this->store->verify($r->user(), $fresh, true);
+        } finally {
+            $lock->release();
+        }
 
         return redirect('/social')->with('notice', $ok ? 'Akses Threads diperbarui.' : 'Periksa izin Threads dan hubungkan ulang bila perlu.');
     }

@@ -16,19 +16,28 @@ class SystemHealth
     {
         $failed = [];
         foreach (config('social.paths') as $platform => $path) {
-            try {
-                $response = Http::withoutRedirecting()->connectTimeout(3)->timeout(5)
-                    ->get('https://oauth-dev.guardianofnight.my.id'.$path);
-                if ($response->status() === 400 && $response->body() === 'Invalid callback'
-                    && $response->header('Cache-Control') === 'no-store'
-                    && ! $response->header('Location') && ! $response->header('Set-Cookie')) {
-                    continue;
-                }
-            } catch (Throwable) {
+            if ($this->checkCallback($platform)) {
+                continue;
             }
             $failed[] = $platform;
         }
         Cache::put('health:https', ['time' => now()->timestamp, 'failed' => $failed], 86400);
+    }
+
+    public function checkCallback(string $platform): bool
+    {
+        $path = config('social.paths')[$platform];
+        try {
+            $response = Http::withoutRedirecting()->connectTimeout(3)->timeout(5)
+                ->get('https://oauth-dev.guardianofnight.my.id'.$path);
+            if ($response->status() === 400 && $response->body() === 'Invalid callback'
+                && $response->header('Cache-Control') === 'no-store'
+                && ! $response->header('Location') && ! $response->header('Set-Cookie')) {
+                return true;
+            }
+        } catch (Throwable) {
+        }
+        return false;
     }
 
     private function signal(?int $time, int $limit = 180): array
@@ -89,7 +98,19 @@ class SystemHealth
         return $result + ['failed' => $last['failed'] ?? []];
     }
 
-    public function report(): array
+    protected function manualCycle(): array
+    {
+        if (! app()->environment('local') || PHP_OS_FAMILY !== 'Windows') {
+            return [];
+        }
+        $path = storage_path('framework/newsroom-cycle.txt');
+        $value = trim((string) @file_get_contents($path));
+
+        return preg_match('/^(start|stop) (\d{10})$/', $value, $match)
+            ? [$match[1], (int) $match[2]] : [];
+    }
+
+    private function checks(): array
     {
         $checks = [];
         $probes = [
@@ -114,6 +135,35 @@ class SystemHealth
                 $checks[$key] = ['state' => 'error'];
             }
         }
+        $cycle = $this->manualCycle();
+        if ($cycle) {
+            [$mode, $since] = $cycle;
+            foreach (['worker', 'scheduler', 'https'] as $key) {
+                $check = $checks[$key];
+                if ($check['state'] === 'error' || ($check['time'] ?? 0) > $since) {
+                    continue;
+                }
+                $limit = $key === 'https' ? 600 : 180;
+                $checks[$key] = ['state' => $mode === 'stop' ? 'stopped'
+                    : (now()->timestamp - $since > $limit ? 'late' : 'waiting')];
+            }
+        }
+
+        return $checks;
+    }
+
+    public function dashboard(): array
+    {
+        return [
+            'time' => now()->timestamp,
+            'manual' => app()->environment('local', 'testing') && PHP_OS_FAMILY === 'Windows',
+            'checks' => array_intersect_key($this->checks(), array_flip(['database','redis','worker','scheduler','https','disk','backup'])),
+        ];
+    }
+
+    public function report(): array
+    {
+        $checks = $this->checks();
         $time = now()->timestamp;
         try {
             $events = $this->history($checks, $time);

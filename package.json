@@ -3,6 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "build:public": "node tools/compliance/build.mjs",
+    "preview:public": "node tools/compliance/preview.mjs",
+    "test:public": "node tests/Browser/compliance.mjs",
     "build": "tsc --noEmit && vite build",
     "dev": "vite",
     "test": "node tests/run-g1.mjs",

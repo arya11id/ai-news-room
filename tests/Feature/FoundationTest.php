@@ -23,6 +23,8 @@ class FoundationTest extends TestCase
         $this->get('/')->assertInertia(fn (Page $p) => $p->component('Dashboard', false)
             ->where('user.name', $user->name)->missing('user.password'));
         $this->post('/logout')->assertRedirect('/login');
+        $this->assertDatabaseHas('audit_logs', ['action' => 'session.login', 'actor_id' => $user->id]);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'session.logout', 'actor_id' => $user->id]);
         $this->assertGuest();
     }
 
@@ -82,5 +84,22 @@ class FoundationTest extends TestCase
         }
         $this->actingAs($this->member('Viewer'))->get('/media/'.$asset->id)->assertForbidden();
         $this->post('/media')->assertForbidden();
+    }
+
+    public function test_media_trial_requires_private_owner_and_never_posts_to_provider(): void
+    {
+        Storage::fake('local');
+        \Illuminate\Support\Facades\Http::preventStrayRequests();
+        $owner = $this->member();
+        $this->actingAs($owner)->post('/media', ['image' => UploadedFile::fake()->image('trial.jpg', 1080, 1920)])->assertRedirect();
+        $upload = \App\Models\PrivateUpload::where('user_id', $owner->id)->sole();
+        $this->get('/media-trial')->assertInertia(fn (Page $p) => $p->component('MediaTrial', false)
+            ->where('uploads.0.id', $upload->id));
+        $this->get('/media/'.$upload->id.'/preview')->assertOk()->assertHeader('Cache-Control', 'no-store, private');
+        $this->postJson('/media-trial/check', ['upload' => $upload->id, 'accounts' => [999]])->assertNotFound();
+        $viewer = $this->member('Viewer');
+        $this->actingAs($viewer)->get('/media-trial')->assertForbidden();
+        $this->get('/media/'.$upload->id.'/preview')->assertForbidden();
+        $this->postJson('/media-trial/check', ['upload' => $upload->id, 'accounts' => [999]])->assertForbidden();
     }
 }

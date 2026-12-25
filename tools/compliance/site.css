@@ -1,0 +1,36 @@
+@import "tailwindcss" source(none);
+@source "./build.mjs";
+@font-face {
+  font-family: Anton;
+  src: url("@fontsource/anton/files/anton-latin-400-normal.woff2") format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: DM;
+  src: url("@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 1000;
+  font-display: swap;
+}
+@theme {
+  --font-sans: DM, system-ui, sans-serif;
+  --font-display: Anton, Impact, sans-serif;
+  --color-ink: #090b0e;
+  --color-paper: #eef0f3;
+  --color-mark: #e4ff42;
+  --color-muted: #b9c1cb;
+  --color-rule: #393f46;
+}
+@layer base {
+  body { @apply bg-ink text-paper font-sans antialiased; }
+  a { @apply inline-flex min-h-11 min-w-11 items-center underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mark; }
+  a[aria-current=page] { @apply text-mark underline decoration-2; }
+  h1,h2 { text-wrap: balance; }
+  h1 { @apply font-display uppercase text-[clamp(2.35rem,7.5vw,6.3rem)] leading-[1.1]; }
+  p { @apply leading-relaxed text-muted; }
+  ::selection { @apply bg-mark text-ink; }
+}
+@media print {
+  body, p, a, h1, h2, span { color: black !important; background: white !important; }
+  nav, svg, footer, .skip { display: none; }
+  section { break-inside: avoid; }
+}

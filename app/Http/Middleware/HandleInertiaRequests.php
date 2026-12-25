@@ -24,9 +24,11 @@ class HandleInertiaRequests extends Middleware
                 return $user ? [
                     ...$user->only('id', 'name', 'email'),
                     'roles' => $user->roles->pluck('name'),
+                    'brands' => $user->can('manage-brands'),
                     'manageTeam' => $user->can('viewAny', User::class),
                     'backup' => $user->can('manage-backups'),
                     'system' => $user->can('view-system'),
+                    'activity' => $user->can('view-activity'),
                     'social' => $user->can('viewAny', \App\Models\SocialAccount::class),
                     'upload' => $user->can('create', PrivateUpload::class),
                 ] : null;

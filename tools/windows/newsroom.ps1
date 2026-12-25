@@ -43,7 +43,8 @@ function Stop-NewsroomChild($Task, $Child) {
     if ($current.CreationDate -ne $Child.CreationDate -or $current.CommandLine -ne $Child.CommandLine -or
         $parent.ExecutablePath -ne $action.Path -or !$parent.CommandLine.TrimEnd().EndsWith($action.Arguments) -or
         $Task.State -ne 4) { throw "Cannot verify task ownership for $($Task.Name)." }
-    $limit = (Get-Date).AddSeconds(60)
+    # Allow idle tunnel connections to close without terminating active callbacks.
+    $limit = (Get-Date).AddSeconds($(if ($Child.Name -eq 'php.exe') { 60 } else { 120 }))
     do {
         $busy = if ($Child.Name -eq 'php.exe') {
             Get-CimInstance Win32_Process -Filter "ParentProcessId=$($Child.ProcessId)"
@@ -73,6 +74,8 @@ try {
         $tasks[$name] = $task
     }
     $initial = Get-NewsroomProcesses
+    $cycle = "$root\storage\framework\newsroom-cycle.txt"
+    $startedAt = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
     if ($Command -eq 'start') {
         $callback = 'AI Newsroom G0 Callback'
         if (!$initial[$callback].Count -and !(Test-NewsroomPort 0)) { throw 'Port 18081 is occupied.' }
@@ -89,7 +92,7 @@ try {
         Start-Sleep -Seconds 3
     }
     if ($Command -eq 'stop') {
-        foreach ($name in @('AI Newsroom G1 Scheduler','AI Newsroom G0 Callback','AI Newsroom G1 Redis')) {
+        foreach ($name in @('AI Newsroom G0 Callback','AI Newsroom G1 Scheduler','AI Newsroom G1 Redis')) {
             if ($tasks[$name].State -notin 2,4) { continue }
             if ($name -eq 'AI Newsroom G1 Redis' -and $initial[$name].Count) {
                 if ($initial[$name].Count -ne 1) { throw 'Multiple queue workers detected.' }
@@ -130,6 +133,11 @@ try {
     } while ($true)
     $lines
     if (!$ok) { throw "Check the tasks above. Run newsroom status." }
+    if ($Command -eq 'stop') {
+        Set-Content -LiteralPath $cycle -Encoding Ascii -Value "stop $([DateTimeOffset]::UtcNow.ToUnixTimeSeconds())"
+    } elseif ($Command -eq 'start' -and @($roles.Keys | Where-Object { !$initial[$_].Count }).Count) {
+        Set-Content -LiteralPath $cycle -Encoding Ascii -Value "start $startedAt"
+    }
 } finally {
     $mutex.ReleaseMutex()
     $mutex.Dispose()

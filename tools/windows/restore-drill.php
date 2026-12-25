@@ -30,13 +30,40 @@ function snapshot(PDO $db): array
     return $result;
 }
 
+function brandFiles(PDO $db): array
+{
+    $files = [];
+    foreach ($db->query('select settings from brand_profiles') as $row) {
+        $settings = json_decode($row['settings'], true, 32, JSON_THROW_ON_ERROR);
+        foreach (\App\Services\BrandHistory::SLOTS as $slot) {
+            $path = $settings[$slot] ?? null;
+            if ($path !== null) {
+                verify((bool) preg_match(\App\Services\BrandHistory::LIVE, $path), 'brand path');
+                $files[$path] = $settings['checksums'][$slot] ?? null;
+            }
+        }
+    }
+    foreach ($db->query("select value->'assets' as assets from app_settings where key like 'brand.version.%'") as $row) {
+        foreach (json_decode($row['assets'], true, 16, JSON_THROW_ON_ERROR) as $asset) {
+            verify((bool) preg_match(\App\Services\BrandHistory::COPY, $asset['path'])
+                && basename($asset['path'], '.'.pathinfo($asset['path'], PATHINFO_EXTENSION)) === $asset['sha256'], 'brand version');
+            $files[$asset['path']] = $asset['sha256'];
+        }
+    }
+    ksort($files);
+    return $files;
+}
+
 function drill(): void
 {
     $root = dirname(__DIR__, 2);
     $env = Dotenv::createArrayBacked($root)->load();
     $mode = $_SERVER['argv'][1] ?? 'drill';
-    verify(PHP_SAPI === 'cli' && in_array($mode, ['drill', 'archive', 'test-archive'], true), 'mode');
-    $testing = $mode === 'test-archive';
+    verify(PHP_SAPI === 'cli' && in_array($mode, ['drill', 'archive', 'test-archive', 'test-drill'], true), 'mode');
+    $testing = str_starts_with($mode, 'test-');
+    if ($mode === 'test-drill') {
+        $mode = 'drill';
+    }
     if ($testing) {
         verify(getenv('APP_ENV') === 'testing' && getenv('DB_DATABASE') === 'ai_newsroom_g1_test', 'test environment');
         $env['DB_DATABASE'] = 'ai_newsroom_g1_test';
@@ -80,11 +107,13 @@ function drill(): void
     };
     $created = false;
     try {
+        $db->query("select pg_advisory_lock_shared(hashtext('newsroom.brands'))");
         $db->exec('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
         $snap = $db->query('select pg_export_snapshot()')->fetchColumn();
         $expected = $mode === 'drill' ? snapshot($db) : [];
         verify($db->query("select to_regclass('public.users') is not null and to_regclass('public.migrations') is not null")->fetchColumn(), 'schema');
         $uploads = $db->query('select path,sha256 from private_uploads order by id')->fetchAll(PDO::FETCH_ASSOC);
+        $brands = brandFiles($db);
         $run('pg_dump', ['--snapshot='.$snap, '-Fc', '-f', $dump, '-d', $source]);
         $db->commit();
         $zip = new ZipArchive;
@@ -99,7 +128,20 @@ function drill(): void
                 && hash_equals($row['sha256'], hash_file('sha256', $path)), 'private media');
             $add("media/$i", $path);
         }
+        $manifest = [];
+        foreach ($brands as $file => $expectedHash) {
+            $path = realpath($base.'/'.$file);
+            verify($path && $path === $base.DIRECTORY_SEPARATOR.str_replace('/', DIRECTORY_SEPARATOR, $file)
+                && is_file($path), 'brand location');
+            $hash = hash_file('sha256', $path);
+            verify($hash && ($expectedHash === null || hash_equals($expectedHash, $hash)), 'brand checksum');
+            $add('brands/'.count($manifest), $path);
+            $manifest[$file] = $hash;
+        }
+        verify($zip->addFromString('brands/manifest.json', json_encode($manifest, JSON_THROW_ON_ERROR))
+            && $zip->setEncryptionName('brands/manifest.json', ZipArchive::EM_AES_256, $password), 'brand manifest');
         verify($zip->close(), 'write archive');
+        $db->query("select pg_advisory_unlock_shared(hashtext('newsroom.brands'))");
         unset($add);
         $zip = new ZipArchive;
         verify($zip->open($archive, ZipArchive::RDONLY) === true && $zip->setPassword($password), 'open archive');
@@ -117,6 +159,14 @@ function drill(): void
         $read('database.dump', $restore);
         verify(hash_file('sha256', $restore) === hash_file('sha256', $dump), 'dump checksum');
         unlink($dump);
+        $read('brands/manifest.json', $dump);
+        verify(json_decode(file_get_contents($dump), true, 16, JSON_THROW_ON_ERROR) === $manifest, 'brand mapping');
+        unlink($dump);
+        foreach (array_values($manifest) as $i => $hash) {
+            $read("brands/$i", $dump);
+            verify(hash_equals($hash, hash_file('sha256', $dump)), 'restored brand file');
+            unlink($dump);
+        }
         if ($mode !== 'drill') {
             $run('pg_restore', ['--list', $restore]);
             unlink($restore);
@@ -138,6 +188,8 @@ function drill(): void
         unlink($restore);
         $copy = $connect($name);
         verify(snapshot($copy) === $expected, 'restored rows');
+        verify(brandFiles($copy) === $brands, 'restored brand mapping');
+        echo 'Verified brand files='.count($manifest).PHP_EOL;
         $rows = $copy->query('select path,sha256 from private_uploads order by id')->fetchAll(PDO::FETCH_ASSOC);
         verify($rows === $uploads, 'media mapping');
         foreach ($rows as $i => $row) {
