@@ -83,11 +83,17 @@ class DirectInstagramTest extends TestCase
     public function test_unified_login_uses_business_and_assigned_profiles_without_pages(): void
     {
         config(['social.instagram.unified_id' => '888', 'social.instagram.version' => 'v27.0']);
-        Http::fake(function ($request) {
+        $publish = false;
+        Http::fake(function ($request) use (&$publish) {
             $this->assertSame('graph.facebook.com', parse_url($request->url(), PHP_URL_HOST));
 
             return Http::response(match (parse_url($request->url(), PHP_URL_PATH)) {
                 '/v27.0/oauth/access_token' => ['access_token' => 'fixture-system-token'],
+                '/v27.0/me/permissions' => ['data' => [
+                    ['permission' => 'instagram_basic', 'status' => 'granted'],
+                    ['permission' => 'instagram_content_publish', 'status' => $publish ? 'granted' : 'declined'],
+                ]],
+                '/v27.0/10005/content_publishing_limit' => ['data' => [['quota_usage' => 0, 'config' => ['quota_total' => 10]]]],
                 '/v27.0/me' => ['client_business_id' => '10003', 'id' => '10004'],
                 '/v27.0/me/assigned_instagram_accounts' => ['data' => [
                     ['id' => '10005', 'username' => 'unified_test'],
@@ -116,7 +122,13 @@ class DirectInstagramTest extends TestCase
         $this->assertNotSame('fixture-system-token', $a->getRawOriginal('access_token_encrypted'));
         $this->post('/api/social/accounts/'.$a->id.'/verify')->assertRedirect('/social');
         $this->assertSame('connected_limited', $a->fresh()->connection_status);
-        Http::assertSentCount(5);
+        Http::assertSentCount(7);
+        $publish = true;
+        $this->post('/api/social/accounts/'.$a->id.'/verify')->assertRedirect();
+        $this->assertSame('connected_ready', $a->fresh()->connection_status);
+        $publish = false;
+        $this->post('/api/social/accounts/'.$a->id.'/verify')->assertRedirect();
+        $this->assertSame('connected_limited', $a->fresh()->connection_status);
         $path = '/api/social/accounts/'.$a->id;
         $url = $this->post($path.'/reconnect')->assertRedirect()->headers->get('Location');
         parse_str(parse_url($url, PHP_URL_QUERY), $args);

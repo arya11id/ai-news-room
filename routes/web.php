@@ -25,6 +25,40 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::middleware(['auth', EnsureActive::class])->group(function () {
+    Route::middleware('can:select-news')->controller(\App\Http\Controllers\PipelineController::class)->group(function () {
+        Route::get('/pipeline','index');
+        Route::get('/pipeline/berita/{id}','show')->whereNumber('id');
+        Route::get('/pipeline/master/{id}','asset')->whereNumber('id');
+        Route::post('/pipeline/studio/{id}','studio')->whereNumber('id')->middleware(['can:review-g4','throttle:8,1,g4-studio']);
+        Route::post('/pipeline/review/{id}','decide')->whereNumber('id')->middleware(['can:review-g4','throttle:15,1,g4-review']);
+    });
+
+    Route::controller(\App\Http\Controllers\RadarController::class)->middleware('can:view-radar')->group(function () {
+        Route::get('/radar', 'index')->name('radar.index');
+        Route::post('/radar/preferences', 'preferences')->middleware('throttle:20,1,radar-preferences');
+        Route::get('/api/radar', 'index');
+        Route::middleware(['can:select-news','throttle:45,1,editorial'])->group(function () {
+            Route::post('/api/radar/{id}/select','choose')->whereNumber('id');
+            Route::post('/api/editorial/{id}/queue','enqueue')->whereNumber('id');
+            Route::delete('/api/editorial/{id}','cancel')->whereNumber('id');
+        });
+        Route::get('/api/discovery/runs/{id}', 'status')->whereNumber('id');
+        Route::post('/api/discovery/runs', 'start')->middleware(['can:manage-sources', 'throttle:2,1,rss-run']);
+    });
+
+    Route::middleware('can:manage-sources')->controller(\App\Http\Controllers\NewsSourceController::class)->group(function () {
+        Route::get('/news-sources', 'index');
+        Route::prefix('api/news-sources')->middleware('throttle:40,1,rss')->group(function () {
+            Route::get('/', 'index');
+            Route::post('/test', 'test')->middleware('throttle:10,1,rss-test');
+            Route::post('/', 'save');
+            Route::patch('/{id}', 'save')->whereNumber('id');
+            Route::post('/{id}/retest', 'retest')->whereNumber('id')->middleware('throttle:10,1,rss-test');
+            Route::get('/{id}/fetch-logs', 'logs')->whereNumber('id');
+            Route::delete('/{id}', 'destroy')->whereNumber('id');
+        });
+    });
+
     Route::middleware('can:manage-brands')->controller(\App\Http\Controllers\BrandController::class)->group(function () {
         Route::get('/brands', 'index');
         Route::get('/brands/{brand}/integrity', 'integrity')->whereNumber('brand');
@@ -33,6 +67,10 @@ Route::middleware(['auth', EnsureActive::class])->group(function () {
         Route::post('/brands/{brand}/restore/{revision}', 'restore')->whereNumber(['brand', 'revision'])->middleware('throttle:15,1,brand-restore');
         Route::get('/brands/{brand}/logo', 'logo')->whereNumber('brand');
         Route::post('/brands/{brand?}', 'save')->whereNumber('brand')->middleware('throttle:30,1,brand-save');
+    });
+    Route::middleware('can:view-system')->controller(\App\Http\Controllers\AgentController::class)->group(function () {
+        Route::get('/agents','index');
+        Route::post('/agents/{code}','update')->middleware('throttle:15,1,agents');
     });
     Route::get('/integrations', \App\Http\Controllers\IntegrationController::class)->middleware('can:view-system');
     Route::middleware('can:view-system')->controller(\App\Http\Controllers\IntegrationController::class)->group(function () {

@@ -12,7 +12,10 @@ const platforms = [
 ] as const
 const reason: Record<string,string> = {
     permission_missing: 'Izin posting belum tersedia. Hubungkan ulang setelah izin Meta ditambahkan.',
-    connection: 'Koneksi akun perlu diperiksa.', task_missing: 'Akun belum mempunyai tugas membuat konten.',
+    connection: 'Koneksi akun perlu diperiksa.', task_missing: 'Periksa tugas CREATE_CONTENT, MANAGE dan MODERATE di Halaman.',
+    allowed: 'Akses publikasi terverifikasi. Publikasi otomatis tetap nonaktif.',
+    blocked: 'Periksa izin publikasi di Meta, lalu hubungkan ulang dan pilih Verifikasi.',
+    exhausted: 'Kuota publikasi habis. Verifikasi ulang setelah kuota tersedia.',
     unverified: 'Izin tercatat. Pengiriman nyata belum diverifikasi.', previous: 'Konfigurasi login lama.',
 }
 

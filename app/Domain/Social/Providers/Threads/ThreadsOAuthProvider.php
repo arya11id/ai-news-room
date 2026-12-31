@@ -4,6 +4,7 @@ namespace App\Domain\Social\Providers\Threads;
 
 use App\Domain\Social\AccountDiscovery;
 use App\Domain\Social\MetaFailure;
+use App\Domain\Social\PublishingQuota;
 use App\Domain\Social\Providers\MetaProvider;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
@@ -23,7 +24,7 @@ final class ThreadsOAuthProvider extends MetaProvider
     {
         return 'https://threads.com/oauth/authorize?'.http_build_query([
             'client_id' => config('social.threads.app_id'), 'redirect_uri' => $this->redirectUri(),
-            'scope' => 'threads_basic', 'response_type' => 'code', 'state' => $state,
+            'scope' => 'threads_basic,threads_content_publish', 'response_type' => 'code', 'state' => $state,
         ], '', '&', PHP_QUERY_RFC3986);
     }
 
@@ -86,6 +87,13 @@ final class ThreadsOAuthProvider extends MetaProvider
         }
 
         return $this->inspect($data['access_token'], now()->timestamp + $data['expires_in']);
+    }
+
+    public function publishingQuota(string $id, #[\SensitiveParameter] string $token): string
+    {
+        return PublishingQuota::check(fn () => $this->graph(
+            'me/threads_publishing_limit', ['fields' => 'quota_usage,config'], $token
+        ));
     }
 
     public function inspect(#[\SensitiveParameter] string $token, int $expires): AccountDiscovery

@@ -1,5 +1,202 @@
 # Status proyek
 
+## 2026-12-31 · Verifikasi multisumber Radar #362
+
+Development memilih satu pembanding dari RSS satu topik berbeda sumber atau katalog rilis resmi terkurasi dalam 72 jam. Katalog awal berisi https://www.jakarta.go.id/siaran-pers/7356-SP-HMS-12-2026 dengan ringkasan manual. Tidak ada pencarian web otomatis. Jika tidak ada kecocokan, aturan satu sumber tetap berlaku. Domain berbeda tidak menjamin independensi. Hermes membandingkan fakta inti dan Laravel memeriksa fragmen kedua dokumen. Sumber dan URL pembanding disimpan pada manifest privat dan ditampilkan di Studio.
+
+#62 dan #63 terhenti saat batas penyedia. #64 REVISE karena perbedaan tafsir jadwal operasi dan tanggal peninjauan. Instruksi diperjelas untuk memisahkan keduanya. #65 needs_review untuk kandidat 362, 7 tahap lulus, 2 sumber, caption dan 5 gambar privat cocok SHA-256. Selisih token dashboard pada #65 saja 23668, tanpa atribusi permanen per workflow. Kategori memakai hasil sebelumnya. Auto-publish OFF, tanpa persetujuan otomatis atau posting. Uji respons Inertia admin lokal, bukan sesi browser publik. Editor perlu meninjau isi dan atribusi.
+
+Uji php -d zend.assertions=1 -d assert.exception=1 tests/G4/radar-evidence.php lulus. Worker dimuat ulang saat kosong setelah koreksi domain dan pembatasan instruksi jadwal. Empat layanan aktif. Tidak ada migrasi. Rollback dengan salinan privat multisource.5Y8WrHG3 dan muat ulang worker sesuai izin. Pertahankan manifest untuk revisi lama.
+
+
+## 2026-12-30 · Uji Radar #362
+
+Workflow 60 dan 61 melalui Redis, Hermes dan Groq. Keduanya lulus news dan trend, lalu preflight REVISE terkait bukti independen. Status g4_blocked, nol proyek Studio, tanpa persetujuan atau publikasi. Auto-publish OFF. Sumber pembanding Pemprov DKI https://www.jakarta.go.id/siaran-pers/7356-SP-HMS-12-2026 diperiksa terpisah dan tidak masuk ke input agen satu sumber. Jangan ulangi tanpa bukti baru.
+
+Uji respons Inertia dashboard dan data workflow menunjukkan tiga tahap per proses. Selisih metrik enam panggilan 15511 masuk dan 674 keluar, tanpa galat inferensi. Atribusi berdasarkan selisih per agen, tanpa ID workflow pada metrik. Radar memakai klasifikasi sebelumnya. Tahap berikutnya belum teruji. Perlu dukungan bukti tambahan yang dapat ditelusuri sebelum QA ulang.
+
+
+## 2026-12-30 · Monitoring Hermes development
+
+Menu admin /agents mencakup radar-kategori, enam peran G4 serta G5 dan G6 terkunci. Jeda berlaku untuk klasifikasi berikutnya atau antrean baru G4, tanpa menghentikan proses aktif dan revisi manual. Auto-publish OFF dan review manusia wajib.
+
+Metrik privat tujuh hari UTC berasal dari usage 9Router. Riwayat lama tidak diestimasi. Respons JSON belum berarti lolos validasi. Ringkasan RSS menunggu batch terjadwal. Proses yang dihentikan paksa bisa tidak tercatat. Tidak ada migrasi.
+
+Uji build, TypeScript, render SSR sembilan panel, gate admin, HTTP tamu 302, jeda dan lanjut saat antrean kosong, penolakan kontrol G5/G6, worker aktif. Groq sintetis olahraga 2422 masuk dan 46 keluar. Belum diuji melalui browser login Cloudflare atau seluruh inferensi G4 nyata pada sesi ini. Periksa batch RSS dan alur berikutnya. Rollback melalui salinan privat hermes-monitor.uMkwBJBV dengan pemulihan manifest dan berkas lama lalu muat ulang worker sesuai izin.
+
+
+## Default Radar dan agen klasifikasi · 30 Desember 2026
+
+Filter default per akun mencakup kategori, sumber berita, rentang waktu, nilai minimum dan urutan. Penyimpanan privat atomik mendukung daftar kategori versi lama. Pencarian, fokus, halaman, tampilan dan syarat beberapa sumber tetap sementara. Sumber yang sudah dihapus kembali ke semua sumber. Pilihan sementara dan perpindahan halaman dapat menimpa default tanpa menyimpannya.
+
+Profil Hermes radar-kategori khusus G3 di runtime privat. Laravel scheduler memanggil radar:categories. Instruksi SOUL.md disalin ke sesi sementara tanpa kredensial, riwayat atau alat agen. Transport 9Router dan Groq Free Tier yang sama. Maksimal dua kode relevan per judul. Radar mencocokkan label berdasarkan kategori aktif pengguna tanpa mengirim identitas atau preferensi akun ke model. Jika Politik muncul, kode lain diabaikan. Label Redis v2 per judul, fallback v1 selama transisi. G4 tetap diprioritaskan.
+
+Uji akhir 335 artikel, nol tertunda. Uji lima judul sintetis menunjukkan dua kasus lintas kategori dan satu politik eksklusif. Contoh subset pada data nyata mengubah tiga label tampilan tanpa mengubah politik. Uji regresi lima filter, akun terpisah, format lama, URL sementara, nilai 0, sumber dan rentang kosong, input tidak sah serta penyimpanan ulang lulus. Gabungan ekonomi, olahraga dan hukum memuat 121 artikel pada kedua tampilan. TypeScript, Vite, React SSR, respons Inertia dan aset FrankenPHP lulus. Preferensi akun nyata tidak diubah. Belum ada uji klik browser sesi login atau audit manual seluruh klasifikasi.
+
+Rollback memakai salinan preferences-agent.WhIlhC7O untuk berkas PHP, Radar.tsx, manifest dan categories.py di runtime. Cadangkan preferensi versi baru jika kembali ke format lama. Profil Hermes terpisah dapat dibiarkan nonaktif. Tidak ada migrasi atau perubahan layanan maupun secret.
+
+
+## Radar multi-kategori · 30 Desember 2026, 16.13 UTC+8
+
+Radar menerima beberapa kategori dengan logika gabungan sebelum pemeringkatan, pengelompokan dan pagination. Terapkan mengubah tampilan sementara. Simpan sebagai default mengikat kategori saja ke akun yang sedang login. Preferensi berada di storage Laravel privat preferences/radar per akun dengan penggantian file atomik. Tidak ada migrasi. URL eksplisit mengesampingkan default sementara. Akun baru memakai Tanpa politik yang juga mengecualikan label tertunda. Opsi Semua mencakup keduanya. Gunakan default mengisi ulang kotak centang, Reset ke default membuka Radar tanpa parameter.
+
+Pengujian tests/G3/radar-preferences.php pada release menggunakan ID simulasi terisolasi dan berkas sementara. Perbaikan pembacaan pertama untuk storage yang melempar exception saat file belum ada. Uji akun baru, isolasi dua akun, penyimpanan ulang, URL lama, filter sementara, redirect dan input invalid lulus. Ekonomi, olahraga dan hukum menghasilkan 97 artikel pada lima halaman di kedua tampilan. Tidak ada perubahan preferensi akun nyata. Build TypeScript dan Vite lulus. Aset JS dan CSS HTTP 200 lewat FrankenPHP, Radar anonim 302. Render React dengan Inertia simulasi menampilkan tiga pilihan aktif. Chromium sandbox tidak tersedia sehingga interaksi browser login belum diuji.
+
+Rollback dengan salinan multi-radar.YAF9CqIm untuk RadarController, RadarRanking, routes/web.php, Radar.tsx dan manifest. Pertahankan file preferensi privat. Langkah berikutnya periksa tampilan pilihan dari PC dan HP dengan akun yang sama.
+
+
+## Radar dan Antrean Berita · 30 Desember 2026, 16.08 UTC+8
+
+Pengguna memilih Groq Free Tier untuk klasifikasi judul RSS termasuk berita yang belum dipilih. Scheduler menjalankan radar:categories tiap menit, maksimal 24 judul per batch melalui Hermes dan 9Router. Job menunda saat G4 aktif. Label disimpan dalam cache berdasarkan hash judul hingga 90 hari. Judul yang terdeteksi sensitif dilewati dan ditandai lainnya. Tanpa migrasi. Kategori dihitung sebelum pengelompokan topik dan pemeringkatan. Mode bawaan menyembunyikan politik dan judul yang belum dikategorikan, tersedia pilihan Semua berita.
+
+Antrean Berita di /pipeline memuat daftar ringkas berdasarkan status tanpa isi draf. Nilai yang terlihat saat pemilihan baru dicatat untuk tampilan saja. Antrekan ke G4 tetap tindakan eksplisit setelah pemilihan. /pipeline/berita/{id} hanya memuat satu workflow siap tinjau atau perlu revisi. Persetujuan manusia wajib dan auto-publish OFF.
+
+Verifikasi pada 327 artikel. 14 respons Groq ok selama pengisian, 93 berlabel politik, 234 di mode tanpa politik, nol tertunda. Uji filter mencakup semua halaman dan artikel terkait, tanpa label terlarang. Akurasi semantik label belum diaudit manual. Pemilihan sementara muncul di daftar dengan nilai 87 dan di-rollback, tanpa kiriman G4. Enam tab Inertia berhasil. Workflow 53 dan 55 masing-masing mengembalikan satu draf dan lima gambar. Build TypeScript dan Vite lulus. FrankenPHP mengarahkan akses anonim ke login, aset build aktif HTTP 200. Belum ada uji browser dengan sesi pengguna.
+
+Rollback melalui salinan privat queue-ui.cyMHykaw untuk rute, controller, layanan antrean dan ranking, komponen serta manifest. Pulihkan routes/console.php untuk menghentikan jadwal kategori. Pertahankan histori editorial dan cache hingga kedaluwarsa. Pantau klasifikasi salah dan kuota Groq.
+
+
+## Radar ke Editorial Studio · 30 Desember 2026 · 15.42 UTC+8
+
+Rilis development memperluas pilot ke berita yang dipilih dan diantrekan secara eksplisit. Pilih berita hanya mencatat pilihan. Antrekan ke G4 mengirim judul, ringkasan dan label sumber artikel utama melalui Hermes dan 9Router ke Groq Free Tier. Artikel terkait dapat dipilih terpisah. Tidak ada pemrosesan otomatis seluruh RSS. Redis membawa ID workflow. Laravel scheduler memeriksa antrean setiap menit, pembatas awal 65 detik dan kunci global mencegah beberapa proses Radar berjalan bersamaan. Profil privat dan penanda satu kali terpisah per workflow. Sumber yang tidak aman atau QA gagal dapat memblokir draf. Regenerasi dan penyimpanan Studio mengacu pada profil berita terkait. Sampul umum memakai ilustrasi geometris orisinal. Jalur lama #257 masih tersedia.
+
+Uji satu berita baru #345. Workflow 54 berhenti pada REVISE. Setelah penajaman instruksi atribusi, workflow 55 diambil scheduler dan tujuh tahap selesai. Inertia admin menampilkan #345 dan #257. Revisi awal #345 memuat target waktu serta perkiraan dampak yang tidak didukung RSS meskipun QA otomatis lolos. Koreksi pertama ditolak QA. Koreksi beratribusi dengan istilah Kalteng sesuai RSS lulus QA. Revisi 2 ID 11 needs_review, lima JPEG privat 1080×1920 tervalidasi hash, nol persetujuan. #257 tetap revisi ID 9, lima aset utuh. Periksa sumber asli dan seluruh teks sebelum persetujuan manusia. Auto-publish OFF.
+
+Uji tambahan. npm run build lulus, manifest aktif di FrankenPHP. tests/G4/radar_gateway.py lulus termasuk isolasi dua profil, replay, path dan urutan. Duplikat #345 ditolak 409. Tidak ada antrean siap atau berjalan setelah tes. Batas bukti hanya satu artikel baru dari detikNews, belum mencakup semua jenis sumber, akses browser login atau pengujian beban. Kuota provider tetap berlaku. Tidak ada migrasi, perubahan firewall, DNS atau kredensial.
+
+Rollback saat antrean kosong dengan memulihkan berkas sebelumnya dari radar-general.o3NNq7P1 ke release dan runtime termasuk manifest, lalu memuat ulang gateway dan worker. Pertahankan profil privat, riwayat, template dan aset. Versi sebelumnya tidak dapat mengedit profil umum.
+
+
+## Editorial Studio · 30 Desember 2026 · Radar #257
+
+Halaman /pipeline aktif di release development untuk admin. Workflow 53, revisi 2 (ID 9) needs_review. ID 8 tetap utuh. Slide 1 menghindari klaim peluncuran, slide 2 menyebut Pemprov DKI Jakarta tanpa unit lain, slide 5 memisahkan catatan verifikasi redaksi. Caption tetap memuat 6.475 klien dan 7.424 hewan serta atribusi detikNews. Teks bersumber dari ringkasan RSS. Periksa artikel asli sebelum menyetujui.
+
+Regenerasi mengusulkan lima slide dan caption melalui Hermes, 9Router dan Groq khusus #257. Usulan uji tidak disimpan. Simpan menjalankan pemeriksaan lokal dan QA Groq, merender lima JPEG privat dengan sandbox, menyimpan revisi terpisah dan mengulang review. Persetujuan terikat digest serta konfirmasi manusia. Nol persetujuan untuk ID 8 dan 9, auto-publish OFF. Tidak ada migrasi atau publikasi.
+
+Bukti uji. TypeScript dan Vite lulus. Gateway dimuat ulang. QA PASS untuk koreksi, sepuluh aset dua revisi cocok dengan digest dan JPEG privat 1080×1920. Klaim unit terkait, digest salah, revisi lama dan konfirmasi kosong ditolak. Inertia untuk simulasi admin memuat lima slide revisi 2. Origin tunnel anonim 403, FrankenPHP melalui Unix socket mengarahkan akses anonim ke login dan menyajikan build baru. Belum ada uji browser login penuh maupun persetujuan positif pada berita nyata.
+
+Rollback kode dari salinan privat studio.9cozkIhz untuk gateway, ReviewStore, PipelineController, routes/web.php, Pipeline.tsx, AppLayout.tsx dan manifest. Kembalikan manifest terakhir setelah memastikan aset lama tersedia, lalu muat ulang gateway. Pertahankan revisi dan arsip audit. Langkah berikutnya adalah pemeriksaan manusia pada seluruh gambar dan sumber.
+
+
+## Radar #257 · 30 Desember 2026, 15.02 UTC+8
+
+Status terakhir workflow 53, revisi 8, adalah `needs_review`. Tujuh tahap terakhir selesai. Lima JPEG privat 1080×1920 lolos pemeriksaan SHA-256. Nol persetujuan, auto-publish OFF. Gateway Hermes, worker dan 9Router aktif. Penanda satu kali masih ada. Pemeriksaan ulang hanya membaca data, tanpa inferensi tambahan.
+
+**Catatan editor sebelum persetujuan** — Periksa istilah “diluncurkan” pada slide 1. Hapus atau verifikasi “unit terkait” pada slide 2 karena ringkasan RSS tidak mendukungnya. Pada slide 5 pisahkan catatan verifikasi internal dari pernyataan detikNews. Angka 6.475 klien dan 7.424 hewan sesuai ringkasan RSS. Belum ada verifikasi independen. Minta revisi dan ulangi QA serta render setelah koreksi.
+
+Pilot memakai satu berita dan tiga percobaan. Pemeriksaan fakta awal meminta revisi atribusi. Pada percobaan kedua Humanizer gagal tanpa diagnosis spesifik. Percobaan ketiga lulus setelah pembaruan instruksi. Tercatat 16 respons Groq berhasil. Brain id-public-service-v3 dan template layanan-kota-v1 dibatasi pada workflow ini. Sampul orisinal, font DejaVu dengan salinan lisensi privat dan renderer Canvas dalam sandbox Landlock/seccomp. Tidak ada migrasi.
+
+Untuk rollback, hentikan pengiriman job pilot, pulihkan berkas lama dari salinan privat radar-pilot.envmN2Lo ke lokasi release dan runtime masing-masing, nonaktifkan profil Radar lalu muat ulang gateway dan worker. Pertahankan penanda percobaan, riwayat dan aset review.
+
+
+G4 · Persiapan pilot Radar 257 pada 30 Desember 2026
+
+Ruang kerja memuat Brain editorial, template layanan kota, ilustrasi orisinal, adaptor Radar dan pembatas satu kali. Uji offline tests/G4/radar_gateway.py lulus untuk urutan tahap, isolasi profil, batas satu artikel, replay setelah restart, dan penolakan tahap publikasi. Sandbox lokal Landlock dan seccomp memblokir jaringan dan akses file tak diizinkan. Lima JPEG contoh berhasil dirender dan teks terlalu panjang ditolak. Font DejaVu Sans memakai lisensi Bitstream Vera dari paket sistem. Chromium tidak diubah. Belum ada deployment atau pengiriman artikel ke Groq pada tahap persiapan ini. Aktivasi menunggu persetujuan perubahan layanan. Auto-publish OFF dan review wajib.
+
+
+2026-12-30 11.43 UTC+8 · Integrasi permanen Hermes untuk simulasi G4
+
+Layanan Unix privat newsroom-hermes-gateway dan worker Redis development aktif. Dari direktori release, php artisan g4:hermes membaca ringkasan cache 24 jam. Tambahkan --simulate-free untuk meminta simulasi baru pada paket gratis yang dikonfirmasi. Tidak terjadwal. Perintah langsung kembali, cek status lagi setelah worker selesai. Profil 03b01c4fe2d0. Job TestHermesPipeline menjalankan ProcessEditorialPipeline dalam transaksi terisolasi. HermesSimulation hanya mengirim ID acak, tahap dan sidik profil. Gateway memuat Brain dan template sintetis, mengelola urutan, membatasi satu sesi dan jeda 60 detik. Setelah kegagalan mendadak sesi kedaluwarsa dalam 480 detik. /invoke dan input bebas ditolak 403. Uji lokal urutan, profil, publikasi dan duplikat lulus.
+
+Bukti 7 respons Groq ok dengan 4618 token masuk dan 1105 keluar. Tujuh tahap completed, total latensi tahap 18369 ms, lima JPEG 1080×1920, needs_review tanpa persetujuan otomatis. Transaksi di-rollback, aset dibersihkan dan tabel template tidak menyisakan fixture. Perbaikan serialisasi metrik menjadi array diuji pada cache hasil tanpa panggilan AI tambahan. Auto-publish OFF. Jalur kandidat nyata LocalHermes terkunci. Belum ada izin pengiriman berita nyata, Brain/template editorial produksi atau sandbox Chromium yang lolos. Editorial Studio belum dimulai.
+
+Rollback setelah antrean simulasi kosong dengan memulihkan gateway.py, synthetic.py, unit gateway, ReviewStore.php dan console.php dari salinan privat hermes-v2.KN5WVCkQ, lalu daemon-reload dan restart gateway serta worker user. Berkas baru stages.py, HermesSimulation.php dan TestHermesPipeline.php tidak dirujuk versi lama. Tanpa migrasi atau perubahan kredensial.
+
+
+2026-12-30 11.34 UTC+8 · G4 sintetis penuh lulus
+
+Brain id-synthetic-v1 (084a18a90659) dan template simulasi-id-v1 (435e82cf3ec6) berada di tools/g4 dan release privat. Hanya untuk simulasi. Akun Free Tier dikonfirmasi pemilik. CLI development G4_SYNTHETIC_GROQ=free-confirmed melalui tests/G4/pipeline.php menjalankan Redis terisolasi, Hermes per tahap, 9Router dan Groq openai/gpt-oss-120b. Jalur CLI ini terpisah dari probe.sock satu tahap. Dua percobaan berhenti pada Humanizer, diagnosis kedua facts_changed. Humanizer kini memilih KEEP, EDIT satu body atau REVISE yang memblokir alur. Kontrak dan penjagaan fakta tetap berlaku.
+
+Putaran akhir 7/7 respons ok (4878 masuk, 1075 keluar), total 19 respons termasuk percobaan sebelumnya. News, trend tanpa data eksternal, preflight, strategy, creative, humanize KEEP, final_qa lulus. Render lima JPG 1080×1920 lalu needs_review tanpa persetujuan otomatis. Uji revisi kedaluwarsa ditolak dan permintaan perubahan lulus. Empat skenario negatif lokal diblokir. Rollback data dan pembersihan aset uji, nol template fixture tersisa. Worker, gateway dan router aktif. Auto-publish OFF. A7 dan A8 di luar G4.
+
+Canvas sintetis memakai Landlock, seccomp dan izin Node. python3 -ISB sandbox.py check lulus untuk penolakan socket, baca dan tulis di luar izin. Chromium produksi belum lolos sandbox namespace. Jangan nonaktifkan proteksi host. Berikutnya validasi renderer produksi terisolasi, aset berlisensi, persetujuan Brain/template dan izin data nyata. Jalur live tetap terkunci. Rollback kode privat dari g4-runtime/pre-probe untuk Contract.php, ReviewStore.php, local.before-sandbox.cjs ke local.cjs dan gateway.py. Tidak ada migrasi atau perubahan DNS, firewall, kredensial maupun layanan penyimpanan.
+
+
+2026-12-30 11.28 UTC+8 · G4 sintetis
+
+PowerShell Groq sukses 03.22 UTC. Uji Redis terisolasi → Laravel → Hermes → 9Router → Groq openai/gpt-oss-120b sukses 03.27 UTC (158 masuk, 76 keluar). Hanya tahap news memakai model, enam tahap berikutnya fixture lokal. Guzzle menolak CURLOPT_PROXY, diperbaiki dengan opsi proxy native Guzzle. Gateway privat probe.sock hanya menerima POST /probe/news dengan objek kosong. /invoke ditolak 403. Worker dimuat ulang. Worker, gateway dan 9Router aktif.
+
+Uji tests/G4/pipeline.php dengan G4_GROQ_PROBE=1 di development melalui bootstrap CLI. Validasi news_analysis.v2, empat skenario blokir, tujuh tahap sampai needs_review, lima JPG sintetis, penolakan revisi usang serta permintaan revisi lulus. Transaksi di-rollback dan aset uji dibersihkan. Auto-publish OFF, review manusia wajib. Tidak ada berita nyata atau posting. Paket gratis belum dapat dibuktikan dari statistik lokal. Live nonaktif, agen aktif 0 dan template aktif 0. Berikutnya verifikasi paket dan siapkan Brain, template, aset berlisensi serta sandbox render sebelum izin data nyata.
+
+Rollback dengan systemctl --user disable --now newsroom-hermes-gateway.service lalu pulihkan LocalHermes.php dari g4-runtime/pre-probe ke release/app/Domain/Pipeline dan muat ulang newsroom-private-worker.service. Tidak perlu migrasi.
+
+
+Diagnosis lanjutan 9Router 0.6.5 · 404 dilaporkan setelah kirim. Aset klien menggunakan POST /api/dashboard/chat/completions. POST kosong tanpa autentikasi ke jalur itu dan /v1/chat/completions sama-sama menerima 401. Rewrite standar /v1 tersedia. Belum membuktikan inferensi atau respons Groq. Uji terautentikasi dari PC tanpa membagikan kunci.
+
+2026-12-30 11.11 UTC+8 · 9Router 0.6.5. Basic Chat memanggil /api/dashboard/chat/completions yang tidak ditemukan pada manifest rute dan rewrite. OPTIONS tanpa sesi 401. Rute standar /v1/chat/completions tersedia, OPTIONS 200, GET katalog 200. Belum ada uji inferensi. Uji berikutnya dari PC melalui SSH dengan input kunci privat, hanya pada paket gratis.
+
+2026-12-30T11:06+08:00 · 9Router hanya loopback, dua kunci lokal aktif dan satu koneksi Groq berstatus active. GET /v1/models tanpa autentikasi 200, groq/openai/gpt-oss-120b tercantum. Belum membuktikan akses inferensi atau kuota gratis. Gateway G4 belum siap, nol kandidat siap, auto-publish OFF. Berikutnya periksa Require API key dan lakukan tes sintetis Groq dari dashboard pada paket gratis. Tidak ada inferensi atau perubahan layanan.
+
+2026-12-30 10.44 UTC+8 · Port lokal 20128 sebelumnya kosong. Dengan persetujuan operator, unit pengguna newsroom-9router.service diaktifkan saat boot. Linger sudah aktif. Listener hanya 127.0.0.1:20128. Dashboard HTTP 307 menuju /login, login 200. Belum diuji dari PC, reboot atau inferensi. Tidak mengubah firewall, DNS, kredensial atau pengaturan publikasi. Berikutnya login privat lewat SSH dan konfigurasi provider. Untuk membatalkan aktivasi dengan persetujuan operator gunakan systemctl --user disable --now newsroom-9router.service.
+
+2026-12-30T10:17+08:00 · G4 development. Registry delapan peran, worker Redis, kontrak keluaran, tampilan /pipeline dan review Admin terpasang. Fixture lokal lulus sampai needs_review. Delapan peran nonaktif untuk data nyata, nol kandidat ready_for_g4. Tidak mengunduh model, tidak memakai layanan AI berbayar, tidak menerbitkan. Auto-publish OFF. Gate G4 belum lulus. Lihat [[G4-Pipeline]].
+
+2026-12-30T09:44+08:00 · G3 seleksi editorial di Radar aktif. Pilih berita lalu Antrekan ke G4. Admin dan Social Media dapat memilih, Viewer hanya membaca. Job Redis berhenti pada ready_for_g4. G4 tidak dijalankan, auto-publish OFF dan tinjauan manusia tetap wajib. Lihat docs/gates/G3-Seleksi-Editorial.md.
+
+30 Desember 2026 pukul 09.30 UTC+8 · Radar prioritas G3 aktif. Siklus terjadwal selesai dengan 3 kandidat baru, nol sumber gagal. Total 255 artikel dalam 238 topik, nol kandidat tanpa kelompok, seluruhnya awaiting_analysis. Skor berdasarkan metadata dan fokus redaksi. Belum ada validasi kelompok oleh editor atau uji browser interaktif. G4 belum dijalankan, auto-publish OFF. Lihat docs/gates/G3-Radar-Prioritas.md.
+
+2026-12-29T16:55+08:00 · G3 development. Radar Berita /radar dan polling 15 menit aktif untuk sumber yang diaktifkan. Dua sumber diperiksa, 133 kandidat pertama. Uji ulang jadwal menerima 1 baru dan melewati 132 duplikat. Total 134 URL unik saat pengecekan, semuanya awaiting_analysis. Auto-publish OFF, TikTok ditunda dan sign-off G2 penuh tetap terbuka.
+
+2026-12-29T16:38+08:00 · G3 Test Fetch dan Sumber RSS aktif di development pada /news-sources untuk Admin. Migrasi khusus news_sources dan source_fetch_logs disetujui dan selesai. Tidak ada sumber contoh tersimpan. Auto-publish OFF, TikTok tertunda, G3 belum sign-off.
+
+2026-12-29T16:29+08:00 · Operator menunda OAuth TikTok dan mengizinkan mulai G3 RSS. Pengecualian urutan ini tidak meluluskan G2 penuh. Bukti TikTok dan sign-off akhir G2 masih terbuka. G3 baru pratinjau XML lokal, belum dipasang di aplikasi aktif. Lihat [[G3-RSS]].
+
+2026-12-29T15:35+08:00 · G2 setelah OAuth ulang. Verifikasi GET Meta Instagram Unified dan Threads berhasil. AccountDirectory menunjukkan connected_ready dan pemeriksaan publish tersimpan allowed untuk keduanya. Instagram mengembalikan instagram_content_publish. Threads lolos pemeriksaan kuota, daftar scope tidak diperiksa langsung. Publish false, auto-publish OFF. Tanpa posting atau uji browser. Lanjutkan evaluasi G2 sebelum sign-off.
+
+2026-12-29T15:22+08:00 · G2 Instagram Unified dan Threads. Kode dan aset verifikasi kuota GET aktif, worker development aktif setelah restart. Profil keduanya lolos, connected_limited dan publish_capability blocked. Instagram tidak memiliki instagram_content_publish pada daftar izin, GET kuota kode 10. Threads hanya meminta threads_basic sebelumnya, GET kuota HTTP 403 kode 10. OAuth berikutnya meminta threads_content_publish juga. Kuota Threads merupakan bukti akses operasional, bukan daftar scope. Sepuluh simulasi, lint PHP, TypeScript, Vite dan pemeriksaan diff lulus. PHPUnit tidak tersedia. Belum ada uji browser atau ready nyata. Auto-publish OFF, publish false, tanpa posting. Operator perlu mengaktifkan izin di konfigurasi Meta, menghubungkan ulang dan memilih Verifikasi. G2 tetap terbuka.
+
+2026-12-29T15:15+08:00 · G2 Facebook Pages di VPS development. Dua verifikasi GET Meta menghasilkan connected_ready, can_post true, pages_manage_posts dan tugas CREATE_CONTENT, MANAGE, MODERATE terpenuhi. Satu hasil publish berstatus allowed di social_capability_checks. AccountDirectory mengembalikan allowed dan publish false. Auto-publish OFF. Build Vite, TypeScript, lint PHP dan delapan simulasi respons atau tugas lulus. PHPUnit tidak tersedia, pengujian browser dan pengiriman nyata tidak dilakukan. Tidak ada posting. Berikutnya cek tampilan Sosial. Persetujuan manusia tetap wajib, G2 belum sign-off.
+
+29 Desember 2026 pukul 15.02. Audit baca saja Facebook Pages. Scope profil dan pages_manage_posts tersedia, tugas CREATE_CONTENT tersedia. Status connected_limited, publish_capability unknown, nol pemeriksaan kemampuan. Verifikasi sukses masih menetapkan limited. Perlu verifikasi kemampuan sesuai spesifikasi 19 sebelum transisi ready. Status App Review eksternal tidak diperiksa. Tidak ada publikasi.
+
+29 Desember 2026 pukul 14.55 waktu VPS. Pemeriksaan PostgreSQL baca saja menunjukkan satu Facebook Page pada development terhubung pukul 14.53.58 dan terverifikasi pukul 14.54.25 (UTC+8). Status connected_limited, grant active. Percobaan setelah perbaikan kedua berhasil. Auto-publish tetap OFF. Belum membuktikan izin publikasi atau sign-off G2.
+
+29 Desember 2026 pukul 12.55 waktu VPS. Tiga percobaan nyata setelah perubahan pertama mengungkap fb_expiry_missing. Perbaikan kedua menerima respons tanpa bidang masa berlaku, mewajibkan pemeriksaan langsung identitas, izin dan Halaman, serta menyimpan tanggal tidak diketahui sebagai null. Nilai eksplisit tidak valid ditolak. Cadangan privat before-fb-pages-n2eljae7. Empat belas simulasi lulus di checkout dan FrankenPHP rilis aktif. Kedua kolom expiry nullable. Tes regresi FacebookPagesTest ditambahkan dan lulus lint, PHPUnit tidak tersedia di rilis. Login nyata setelah perubahan kedua perlu dikonfirmasi.
+
+29 Desember 2026 pukul 12.53 waktu VPS. Dua file provider dan controller Facebook Pages diterapkan setelah lint dan verifikasi versi awal. Cadangan privat before-fb-pages-yltb9jel. Sepuluh simulasi pertukaran dan pemeriksaan akun lulus di checkout dan FrankenPHP rilis aktif. HTTPS callback Facebook kosong 400, Social 302 ke Access. Ketiga provider siap dan auto-publish mati. Uji akun nyata dicatat terpisah.
+
+29 Desember 2026. Dua sesi Facebook Pages telah dikonsumsi, keduanya berakhir invalid_token. Alasan historis tidak membedakan bentuk respons dan penolakan Meta. Perubahan checkout membedakan tahap dan memvalidasi masa berlaku integer atau angka desimal berbentuk teks. Belum terbukti dari login nyata. Tidak ada data akun atau nilai OAuth yang dicatat.
+
+29 Desember 2026 pukul 12.22 waktu VPS. Restart newsroom-private-worker.service berhasil dengan PID baru setelah sinkronisasi Meta. WorkerHeartbeat di default dan oauth memperbarui sinyal. Kedua antrean kosong, failed_jobs 0. Pemeriksaan Laravel di rilis yang sama menunjukkan tiga provider siap dan auto-publish mati. OAuth nyata belum diuji.
+
+29 Desember 2026. Sinkronisasi Meta disetujui dan diterapkan secara atomik ke rilis development. URL app dan callback oauth-dev sesuai. APP_KEY dan pengaturan database tetap identik. Pemeriksaan awal berhenti sebelum penulisan akibat pembacaan indeks provider. Setelah diperbaiki, SocialController melalui PHP dan FrankenPHP CLI mengembalikan configured aktif untuk Instagram, Threads dan Facebook Pages. Auto-publish mati. HTTPS /social 302 ke Access dan tiga callback kosong 400. Belum melihat sesi browser operator atau menjalankan OAuth nyata. Worker lama belum dimuat ulang. G2 tetap terbuka.
+
+29 Desember 2026. Operator berhasil login. Peringatan Social berasal dari pemeriksaan provider Instagram. Pembacaan konfigurasi Laravel terfilter menunjukkan ketiga provider aktif dengan isian aplikasi di checkout, tetapi nonaktif dan tanpa isian di rilis privat. URL UI, basis callback dan daftar host rilis belum sesuai. Perlu persetujuan sinkronisasi terbatas sebelum uji G2. Tidak ada perubahan runtime atau OAuth nyata.
+
+29 Desember 2026 pukul 09.40. Panduan route app dicocokkan dengan konfigurasi FrankenPHP. Gunakan HTTP loopback 18081, Host asli dan Protect with Access khusus app. Simpan kebijakan email terlebih dahulu. Pembuatan route dan login eksternal belum terverifikasi.
+
+29 Desember 2026 [[2026-12-29-VPS-Origins]] — HTTPS tiga alamat pulih. Pengalihan HTTP dan Access untuk app masih tertunda.
+
+29 Desember 2026 [[2026-12-29-VPS-Origins]] — Situs informasi dan reviewer aktif. Ketiga origin lulus pemeriksaan lokal. HTTPS publik masih 530/1033. Operator perlu memeriksa target DNS.
+
+28 Desember 2026 [[2026-12-28-VPS-Development-HTTPS#Tiga route pada tunnel VPS]] — Screenshot dashboard menampilkan tiga route di tunnel VPS. HTTPS publik masih 530. Periksa target CNAME dan service route. Origin callback aktif; newsroom dan reviewer belum tersedia.
+
+28 Desember 2026 [[2026-12-28-VPS-Development-HTTPS#Penghapusan dikonfirmasi]] — Operator memastikan ai-news sudah tidak ada. Hostname lama tetap 530. Buat tunnel pengganti untuk tiga nama setelah CNAME dicek. Origin callback tersedia, newsroom dan reviewer belum siap.
+
+28 Desember 2026 [[2026-12-28-VPS-Development-HTTPS#Tunnel lama sudah terhapus]] — Setelah operator melaporkan penghapusan tunnel Windows, HTTPS newsroom, review dan oauth-dev memberi 530, tetapi DNS masih menjawab. Konektor app di VPS tetap sehat dan bukan pemulihan bagi tiga nama itu. Periksa keberadaan ai-news dan target record pada dasbor.
+
+28 Desember 2026 [[2026-12-28-VPS-Development-HTTPS#Pemindahan semua alamat Windows]] — Operator ingin memindahkan newsroom, review dan oauth-dev. Panduan mempertahankan tunnel lama untuk ketiganya dan memisahkan app. Periksa tujuan aktual dan kesiapan layanan sebelum peralihan. Belum ada perubahan infrastruktur.
+
+28 Desember 2026 [[2026-12-28-VPS-Development-HTTPS#Formulir Access]] — Formulir aplikasi mandiri sudah dibuka. Isi subdomain app dan batasi akses ke email operator. Penyimpanan kebijakan dan rotasi kredensial belum dikonfirmasi.
+
+28 Desember 2026 [[2026-12-28-VPS-Development-HTTPS#Identitas replika VPS]] — Replika aktif pada newsroom-dev-vps cocok dengan VPS. Periksa Access dan pastikan rotasi kredensial yang terpapar sebelum menambahkan route app.
+
+28 Desember 2026 [[2026-12-28-VPS-Development-HTTPS#Konektor aktif sebelum route app]] — Empat koneksi VPS siap. Belum ada route hostname dan DNS app masih NXDOMAIN. Cocokkan Connector ID dengan dasbor serta periksa rotasi pada tunnel asal dan kebijakan Access sebelum membuat route app.
+
+28 Desember 2026 [[2026-12-28-VPS-Development-HTTPS#Pemulihan konektor Cloudflare]] — Percobaan ulang dihentikan dengan persetujuan. Skrip privat sudah diperbarui dan diuji dengan data buatan. Web privat tetap aktif. Berkas lama tidak diubah. Operator perlu merotasi kredensial tunnel yang terpapar dan memasukkan pengganti khusus VPS melalui SSH.
+
+28 Desember 2026 [[2026-12-28-VPS-Development-HTTPS#Penolakan format saat menghubungkan tunnel]] — Konektor VPS masih nonaktif. Validasi lokal berhenti sebelum penyimpanan. Ulangi pengisian melalui prompt tersembunyi di SSH dengan tombol salin dari kartu Tunnel token milik tunnel VPS.
+
+28 Desember 2026 [[2026-12-28-VPS-Development-HTTPS#Panduan Cloudflare dari Windows ke VPS]] — Petunjuk PC dan HP diperinci. Web privat aktif. Tunnel VPS masih menunggu autentikasi dari operator. Periksa apakah hostname app terpakai pada tunnel Windows sebelum membuat route VPS.
+
+28 Desember 2026 [[2026-12-28-VPS-Development-HTTPS]] — Development privat tersedia melalui SSH dan HTTPS di 127.0.0.1 port 18443. Akses HTTP lama 18080 sudah diganti. Web, worker Redis, scheduler dan listener callback privat aktif dengan linger. Rekonsiliasi G1–G2 selesai tanpa migrasi. Database development dan utama saling terisolasi. UFW aktif dengan SSH 22 di IPv4 dan IPv6. Callback lokal 16/16 lulus, empat callback publik masih 502. Konektor untuk app menunggu kredensial langsung dari operator dan pengaturan Cloudflare Access. Belum ada cutover atau sign-off G2.
+
+26 Desember 2026 [[2026-12-26-Anti-Slop-Codex]] — Tujuh skill Anti-Slop 4.1.8 terpasang di Codex VPS. Seluruh 27 berkas cocok dengan commit sumber. Mode DURING tetap mengikuti pilihan sesi.
+
+26 Desember 2026 [[2026-12-26-Caveman-Codex]] — Skill Caveman terpasang untuk Codex di VPS. Panggil dengan `$caveman` untuk jawaban ringkas. Penghematan belum diukur.
+
+26 Desember 2026 [[2026-12-26-VPS-Aplikasi-Privat]] — Laravel berjalan privat di VPS melalui SSH pada 127.0.0.1 port 18080. Unit pengguna FrankenPHP, worker Redis dan scheduler aktif. Halaman login, aset, kesehatan aplikasi dan backup privat berhasil diperiksa. Salinan PostgreSQL terpisah memuat satu Admin dan satu profil brand. Perubahan di salinan ini tidak tersinkron ke database utama. Kunci asli Windows belum tersedia, empat grant tetap di database utama dan berkas unggahan PC belum dipindahkan. Akses Windows, login nyata, HTTPS publik dan OAuth belum terverifikasi. G2 tetap terbuka.
+
 [[2026-12-23-G2E-Reviewer-Lokal]] mencatat instans uji reviewer terisolasi yang kini memiliki route HTTPS publik. Login dan batas peran lulus melalui Cloudflare dari PC operator. Callback Meta reviewer dan uji jaringan independen belum ada, sehingga App Review belum siap. G2 tetap terbuka.
 
 Usulan 22 Desember dalam [[2026-12-22-Aktivitas]] adalah indikator kesiapan refresh Threads di Akun Sosial. Belum diimplementasikan.
@@ -101,3 +298,19 @@ Dokumen rinci ada di docs/gates/G0.md, G1.md, G2A.md dan docs/audit/LOCAL_ENVKIT
 23 Desember 2026 [[2026-12-23-G2E-Compliance-Release]] Lima halaman kepatuhan menjadi release candidate. Arya Wiratama dan email publik terpasang. Kebijakan masa simpan dipilih operator. App Review belum diajukan dan G2 terbuka.
 23 Desember 2026 [[2026-12-23-G2E-App-Review-Readiness]] URL kepatuhan dan tiga callback diperiksa. Paket App Review diperbarui. Akses reviewer ke aplikasi lokal, uji jaringan kedua dan bukti dashboard masih tertunda. G2 terbuka.
 23 Desember 2026 [[2026-12-23-G2E-Media-Trial-Audit]] Halaman pemilihan gambar privat dan akun serta pemeriksaan kesiapan server dibuat. Posting API belum aktif. Instagram dan Threads menunggu izin, Facebook Pages unverified. G2 terbuka.
+
+25 Desember 2026 [[2026-12-25-VPS-SSH-Akses]] Audit host menunjukkan SSH aktif pada port 22, akun non-root `ubuntu` tersedia dan memiliki satu kunci publik terpasang. Password authentication dan root login masih aktif. Operator kemudian mengonfirmasi akses key PC berhasil; tidak ada perubahan host.
+
+Pembaruan 25 Desember 2026: operator mengonfirmasi fingerprint PC cocok dan tes SSH public-key dari PC menghasilkan `SSH_KEY_LOGIN_OK`. Akses SSH PC ke akun `ubuntu` terverifikasi berdasarkan laporan operator. Codex CLI 0.180.0 tersedia pada login PATH VPS; status autentikasinya belum diperiksa. Integrasi sesi Codex Desktop/HP belum diuji; tidak ada perubahan konfigurasi server.
+
+Pembaruan 25 Desember 2026 [[2026-12-25-VPS-Stack-Install]]: PostgreSQL 18.7, Redis 7.0.15, Node.js 26.15.1/npm 11.21.3, PHP 8.5.14 dan FrankenPHP 1.14.3 terpasang. Operator menyetujui repo paket FrankenPHP; metadata bertanda tangan diverifikasi. PostgreSQL membentuk cluster fresh dan hanya listen localhost; Redis aktif dan hanya listen loopback. FrankenPHP sempat otomatis listen `*:80`, lalu dihentikan dan autostart dinonaktifkan; port 80/443 kini tidak listen. Belum ada database/user aplikasi, konfigurasi firewall, DNS, HTTPS, migrasi, worker atau scheduler.
+
+Pembaruan 25 Desember 2026 [[2026-12-25-VPS-01-Audit]] mengoreksi keadaan setelah audit instalasi: VPS kini memiliki database `ai_newsroom`, `ai_newsroom_review`, dan `ai_newsroom_g1_test`. Ketiganya berisi 24 tabel, 55 indeks, 168 constraint dan 7 migration; 21 sequence masing-masing tidak tertinggal dari data. Database utama memiliki data akun/grant OAuth. Schema belum sejalan dengan blueprint v6.2 yang menargetkan 56 tabel/12 migration. `.env` bukan production, nilai APP_KEY kosong, mode file 0664 (group write/world read). Password DB yang pernah dibagikan perlu dirotasi setelah backup; tidak dilakukan pada audit. UFW inactive/input ACCEPT; Composer/vendor/build tidak ada. HTTPS root OAuth menghasilkan 404, dua host aplikasi 502 dan host app lain belum resolve. G0 belum lulus; tidak ada server mutation dalam audit VPS-01.
+
+Pembaruan 28 Desember 2026 [[2026-12-28-APP_KEY-Verifikasi]]: operator menyatakan APP_KEY sudah dimasukkan. Pemeriksaan hanya memastikan key terisi; nilainya tidak dibaca atau dicatat. `.env` sekarang mode 0600 (`ubuntu:ubuntu`). Kesamaan key dengan APP_KEY Windows belum diverifikasi, jadi jangan menganggap ciphertext OAuth dapat didekripsi atau menghubungkan release ke database produksi sebelum continuity dipastikan.
+
+26 Desember 2026 [[2026-12-26-VPS-Ingress-Plan]]: rancangan VPS-07 disiapkan menggunakan Cloudflare Tunnel bernama, origin loopback, allow-list host/path dan fallback 404. Belum diterapkan. Implementasi terblokir dependency aplikasi, key, backup/restore, schema dan firewall; FrankenPHP tetap tidak diaktifkan.
+
+26 Desember 2026 — pemeriksaan progres berikutnya: rencana migrasi mengurutkan VPS-02 (dependency) sebelum VPS-03..07. Repo saat ini menyatakan PHP `^8.5`, Laravel `^13.0`, Inertia Laravel `^3.0`, dan Predis `^3.0`; VPS-01 mencatat Composer/vendor/build belum ada. Worktree memuat dokumentasi audit/rencana lokal yang belum dikomit, jadi harus dipertahankan. Belum ada tes atau koneksi VPS pada pemeriksaan ini. Tindakan berikut yang masuk akal adalah preflight VPS-02 yang read-only dan persiapan candidate dependency; instalasi Composer/dependency di host memerlukan rencana perubahan, backup/restore terbukti, serta commit release yang disetujui. VPS-07 dan aktivasi FrankenPHP tetap ditahan.
+
+26 Desember 2026 [[2026-12-26-VPS-02-Preflight]]: inspeksi read-only langsung menunjukkan PHP 8.5.14 dan ekstensi yang diperlukan tersedia; Node 26.15.1/npm 11.21.3 sesuai catatan; disk `/` menyisakan 67 GiB. Composer tidak ada; APT menawarkan kandidat 2.7.1-2 tetapi belum dipasang. Lockfile memuat 76 paket runtime + 29 dev; versi terkunci Laravel 13.48.0, Inertia Laravel 3.8.0, Predis 3.8.1. `vendor`, `node_modules`, dan build manifest tidak ada. Worktree tetap berisi dokumentasi lokal belum dikomit. `git diff --check` lulus. VPS-02 tetap blocked sampai release commit dan backup/restore siap; tidak ada mutasi.

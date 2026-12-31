@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\DB;
 final class ActivityLog
 {
     public const SOURCES = [
+        'editorial' => 'Seleksi editorial',
+        'rss' => 'Sumber RSS',
         'diagnostic' => 'Diagnostik',
         'brand' => 'Profil brand',
         'instagram' => 'Instagram', 'threads' => 'Threads', 'facebook_page' => 'Facebook Pages',
@@ -21,6 +23,16 @@ final class ActivityLog
     ];
 
     private const EVENTS = [
+        'editorial.selected' => ['Berita dipilih', 'success'],
+        'editorial.queued' => ['Kandidat masuk antrean', 'started'],
+        'editorial.ready_for_g4' => ['Kandidat siap untuk G4', 'success'],
+        'editorial.failed' => ['Persiapan kandidat gagal', 'failed'],
+        'editorial.cancelled' => ['Pilihan dibatalkan', 'cancelled'],
+        'rss.created' => ['Sumber RSS ditambahkan', 'success'],
+        'rss.updated' => ['Sumber RSS diperbarui', 'success'],
+        'rss.deleted' => ['Sumber RSS dihapus', 'success'],
+        'rss.retested' => ['Uji ulang RSS berhasil', 'success'],
+        'rss.failed' => ['Uji ulang RSS gagal', 'failed'],
         'diagnostic.success' => ['Uji integrasi berhasil', 'success'],
         'diagnostic.failed' => ['Uji integrasi gagal', 'failed'],
         'brand_linked' => ['Akun ditautkan ke brand', 'success'],
@@ -123,6 +135,8 @@ final class ActivityLog
         $target = match (true) {
             ! $row->target => null,
             $row->platform === 'diagnostic' => 'Akun #'.$row->target,
+            $row->platform === 'editorial' => 'Kandidat #'.$row->target,
+            $row->platform === 'rss' => 'Sumber #'.$row->target,
             $row->platform === 'brand' => 'Brand #'.$row->target,
             $row->origin === 'S' => 'Akun #'.$row->target,
             $row->action === 'team.invited' || $row->action === 'team.joined' => 'Undangan #'.$row->target,

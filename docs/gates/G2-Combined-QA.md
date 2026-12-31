@@ -1,5 +1,7 @@
 # QA Akun Sosial · 21 Desember 2026
 
+2026-12-29T16:29+08:00 · Operator menunda OAuth TikTok dan mengizinkan mulai G3 RSS. Pengecualian urutan ini tidak meluluskan G2 penuh. Bukti TikTok dan sign-off akhir G2 masih terbuka. G3 baru pratinjau XML lokal, belum dipasang di aplikasi aktif.
+
 QA lokal Instagram, Threads dan Facebook Pages lulus. G2 masih terbuka.
 
 ## Bukti lokal

@@ -1,5 +1,7 @@
 # Memori AI Newsroom
 
+2026-12-30T10:17+08:00 · G4 development. Registry delapan peran, worker Redis, kontrak keluaran, tampilan /pipeline dan review Admin terpasang. Fixture lokal lulus sampai needs_review. Delapan peran nonaktif untuk data nyata, nol kandidat ready_for_g4. Tidak mengunduh model, tidak memakai layanan AI berbayar, tidak menerbitkan. Auto-publish OFF. Gate G4 belum lulus. Lihat [[G4-Pipeline]].
+
 Vault proyek berada di obsidian/ia-news. Mulai setiap proses dengan membaca [[01-Status-Proyek]], [[02-Keputusan-Operator]] dan jurnal terkait.
 
 Setelah setiap proses, perbarui status dan tambahkan jurnal bertanggal. Sertakan tujuan, berkas yang berubah, hasil verifikasi, kegagalan dan pemulihan, keterbatasan serta langkah selanjutnya. Baca ulang hasil tulisan. Jangan mencatat nilai kredensial atau isi .env.
@@ -54,3 +56,14 @@ Riwayat sebelum vault ini berasal dari percakapan dan dokumen gate. Angka penguj
 - [[2026-12-23-G2E-App-Review-Readiness]]
 - [[2026-12-23-G2E-Media-Trial-Audit]]
 - [[2026-12-23-G2E-Reviewer-Lokal]]
+- [[2026-12-25-VPS-SSH-Akses]]
+- [[2026-12-25-VPS-Stack-Install]]
+- [[2026-12-25-VPS-01-Audit]]
+- [[2026-12-26-VPS-Ingress-Plan]]
+- [[2026-12-26-Progres-Lanjutan]]
+- [[2026-12-26-VPS-02-Preflight]]
+- [[2026-12-26-VPS-Aplikasi-Privat]]
+- [[2026-12-26-Caveman-Codex]]
+- [[2026-12-26-Anti-Slop-Codex]]
+- [[2026-12-28-APP_KEY-Verifikasi]]
+- [[2026-12-28-VPS-Development-HTTPS]]

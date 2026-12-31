@@ -21,6 +21,24 @@ class ThreadsTest extends TestCase
 
     private string $id = '301';
 
+    private array $quota = [];
+
+    public function test_threads_verification_demotes_on_exhausted_or_missing_quota(): void
+    {
+        $this->actingAs($this->member());
+        $this->authorize();
+        $this->post('/api/social/threads/select', ['accounts' => ['301']])->assertRedirect();
+        $account = SocialAccount::where('platform', 'threads')->sole();
+        foreach (['allowed' => 0, 'exhausted' => 10, 'unknown' => null] as $expected => $used) {
+            $this->quota = [['quota_usage' => $used, 'config' => ['quota_total' => 10]]];
+            $this->post('/api/social/threads/accounts/'.$account->id.'/verify')->assertRedirect();
+            $account->refresh();
+            $this->assertSame($expected, $account->capabilities['publish_capability']);
+            $this->assertSame($used === 0 ? 'connected_ready' : 'connected_limited', $account->connection_status);
+            $this->getJson('/api/social/accounts')->assertJsonPath('0.publish', false);
+        }
+    }
+
     private bool $malformed = false;
 
     private ?int $providerError = null;
@@ -173,6 +191,7 @@ class ThreadsTest extends TestCase
                 '/oauth/access_token' => ['access_token' => 'short', 'user_id' => $this->id],
                 '/access_token' => ['access_token' => 'private-'.$this->id, 'expires_in' => 5184000],
                 '/refresh_access_token' => $this->malformed ? [] : ['access_token' => 'renewed', 'expires_in' => 5184000],
+                '/me/threads_publishing_limit' => ['data' => $this->quota],
                 '/me' => ['id' => $this->id, 'username' => 'fixture'.$this->id],
             });
         });
@@ -184,7 +203,7 @@ class ThreadsTest extends TestCase
         $this->withCookie(config('session.cookie'), session()->getId());
         $this->assertStringStartsWith('https://threads.com/oauth/authorize?', $url);
         parse_str(parse_url($url, PHP_URL_QUERY), $params);
-        $this->assertSame('threads_basic', $params['scope']);
+        $this->assertSame('threads_basic,threads_content_publish', $params['scope']);
         $this->assertSame(self::CALLBACK, $params['redirect_uri']);
         $callback = self::CALLBACK.'?code=fixture&state='.$params['state'];
         $location = $this->get($callback)->assertStatus(303)->headers->get('Location');

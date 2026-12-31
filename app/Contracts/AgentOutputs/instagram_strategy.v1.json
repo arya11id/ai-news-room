@@ -1,0 +1,119 @@
+{
+  "type": "object",
+  "required": [
+    "schema_version",
+    "id",
+    "correlation_id",
+    "event_time",
+    "content_revision",
+    "evidence_ids",
+    "retry",
+    "output"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "instagram_strategy.v1"
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160
+    },
+    "correlation_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1200,
+      "format": "uuid"
+    },
+    "event_time": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1200,
+      "format": "date-time"
+    },
+    "content_revision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "evidence_ids": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "minItems": 1,
+      "maxItems": 500
+    },
+    "retry": {
+      "const": 0
+    },
+    "output": {
+      "type": "object",
+      "required": [
+        "strategy_source",
+        "angle",
+        "hook_candidates",
+        "recommended_hook",
+        "slide_plan"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "strategy_source": {
+          "enum": [
+            "internal",
+            "verified_adapter"
+          ]
+        },
+        "angle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1200
+        },
+        "hook_candidates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "text",
+              "score",
+              "score_method"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              },
+              "score": {
+                "type": "null"
+              },
+              "score_method": {
+                "const": "not_available"
+              }
+            }
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "recommended_hook": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "slide_plan": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "minItems": 5,
+          "maxItems": 5
+        }
+      }
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

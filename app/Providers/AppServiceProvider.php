@@ -19,6 +19,7 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->bind(\App\Domain\Pipeline\AgentRuntime::class, \App\Domain\Pipeline\LocalHermes::class);
         $this->app->bind(InstagramOAuthProvider::class, fn () => match (true) {
             filled(config('social.instagram.unified_id')) => new UnifiedLoginProvider,
             (bool) config('social.instagram.direct') => new InstagramLoginProvider,
@@ -33,6 +34,14 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('view-system', $localAdmin);
         Gate::define('view-activity', $localAdmin);
         Gate::define('manage-brands', $localAdmin);
+        Gate::define('manage-sources', $localAdmin);
+        Gate::define('review-g4', $localAdmin);
+        Gate::define('select-news', fn (User $user) => app()->environment('local', 'testing') && $user->is_active
+            && $user->roles->contains(fn ($role) => $role->guard_name === 'web'
+                && in_array($role->name, ['Admin','Social Media'], true)));
+        Gate::define('view-radar', fn (User $user) => app()->environment('local', 'testing') && $user->is_active
+            && $user->roles->contains(fn ($role) => $role->guard_name === 'web'
+                && in_array($role->name, ['Admin', 'Social Media', 'Viewer'], true)));
         RateLimiter::for('login', function (Request $request) {
             $key = Str::lower((string) $request->string('email')).'|'.$request->ip();
 

@@ -1,0 +1,5 @@
+<feed xmlns="http://www.w3.org/2005/Atom">
+<entry><title>Atom</title><id>urn:example:1</id>
+<link rel="self" href="https://example.org/feed"/><link rel="alternate" href="https://example.org/news"/>
+<updated>2026-12-29T10:00:00+07:00</updated><author><name>Redaksi</name></author><category term="Teknologi"/></entry>
+</feed>

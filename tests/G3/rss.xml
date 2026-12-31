@@ -1,0 +1,9 @@
+<rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+<channel>
+<item><title>Berita</title><link>https://example.org/a?id=1&amp;utm_source=test#fragment</link><guid>item-1</guid>
+<content:encoded><![CDATA[<p onclick="x">Aman</p><script>bad()</script>]]></content:encoded>
+<media:content type="video/mp4" url="https://example.org/video"/><media:thumbnail url="https://example.org/cover.jpg"/>
+<pubDate>Tue, 29 Dec 2026 10:00:00 +0700</pubDate></item>
+<item><title>Dua</title><guid isPermaLink="true">https://example.org/b</guid></item>
+<item><title>Tiga</title><link>https://example.org/c</link><pubDate>yesterday</pubDate></item>
+</channel></rss>

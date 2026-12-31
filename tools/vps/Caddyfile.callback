@@ -1,0 +1,40 @@
+{
+	admin off
+	persist_config off
+	auto_https off
+	frankenphp {
+		php_ini display_errors Off
+		php_ini expose_php Off
+	}
+}
+
+http://:18083 {
+	bind 127.0.0.1
+	header {
+		>Cache-Control "no-store"
+		>Referrer-Policy "no-referrer"
+		>X-Content-Type-Options "nosniff"
+		-Server
+		-X-Powered-By
+		-Set-Cookie
+	}
+	@callback {
+		method GET
+		header X-Forwarded-Proto https
+		expression `{http.request.hostport} == 'oauth-dev.guardianofnight.my.id' && {http.request.orig_uri}.matches('^/oauth/(instagram|threads|facebook|tiktok)/callback([?].*)?$')`
+	}
+	route {
+		handle @callback {
+			# TikTok belum diaktifkan. Tolak tanpa memproses parameter.
+			@deferred path /oauth/tiktok/callback
+			respond @deferred "Invalid callback" 400
+			root * public
+			php_server {
+				env HTTPS on
+				env SERVER_PORT 443
+				file_server off
+			}
+		}
+		respond "Not found" 404
+	}
+}

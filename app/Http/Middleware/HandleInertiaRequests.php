@@ -28,6 +28,7 @@ class HandleInertiaRequests extends Middleware
                     'manageTeam' => $user->can('viewAny', User::class),
                     'backup' => $user->can('manage-backups'),
                     'system' => $user->can('view-system'),
+                    'radar' => $user->can('view-radar'),
                     'activity' => $user->can('view-activity'),
                     'social' => $user->can('viewAny', \App\Models\SocialAccount::class),
                     'upload' => $user->can('create', PrivateUpload::class),

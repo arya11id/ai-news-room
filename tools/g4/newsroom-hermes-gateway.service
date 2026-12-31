@@ -1,0 +1,14 @@
+[Unit]
+Description=G4 Hermes seven-stage private gateway
+After=newsroom-9router.service
+[Service]
+WorkingDirectory=%h/.local/share/ai-newsroom/g4-runtime
+ExecStart=/usr/bin/env -i PATH=/usr/bin:/bin %h/.local/share/ai-newsroom/g4-runtime/hermes-env/bin/python -I -B %h/.local/share/ai-newsroom/g4-runtime/gateway.py
+NoNewPrivileges=yes
+UMask=0077
+LimitCORE=0
+StandardOutput=null
+StandardError=null
+Restart=on-failure
+[Install]
+WantedBy=default.target

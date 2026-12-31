@@ -157,6 +157,11 @@ final class SocialController
                 return redirect('/social')->with('notice', match ($e->reason) {
                     'no_match' => 'Tidak ada Halaman baru yang bisa dipilih. Periksa akses Halaman di Facebook.',
                     'missing_permissions' => 'Izinkan akses daftar dan informasi Halaman di Facebook.',
+                    'fb_code_rejected' => 'Facebook menolak pertukaran kode login. Mulai koneksi baru dari satu tab.',
+                    'fb_long_rejected' => 'Facebook menolak perpanjangan akses. Periksa status izin aplikasi di Facebook.',
+                    'fb_inspect_rejected' => 'Facebook menolak akses saat aplikasi memeriksa akun dan Halaman.',
+                    'fb_code_missing_token', 'fb_long_missing_token' => 'Facebook tidak memberikan akses yang diperlukan untuk melanjutkan koneksi.',
+                    'fb_expiry_missing', 'fb_expiry_invalid' => 'Masa berlaku akses Facebook tidak dapat dipastikan. Koneksi dihentikan sebelum penyimpanan.',
                     default => 'Koneksi Facebook Pages gagal. Periksa pengaturan login dan coba lagi.',
                 });
             }

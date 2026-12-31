@@ -115,7 +115,12 @@ class SystemHealth
         $checks = [];
         $probes = [
             'database' => fn () => ['state' => DB::connection('pgsql')->scalar('select 1') == 1 ? 'ok' : 'problem'],
-            'redis' => fn () => ['state' => strtoupper((string) Redis::connection()->ping()) === 'PONG' ? 'ok' : 'problem'],
+            'redis' => function () {
+                $pong = Redis::connection()->ping();
+                $healthy = $pong === true || strtoupper((string) $pong) === 'PONG';
+
+                return ['state' => $healthy ? 'ok' : 'problem'];
+            },
             'worker' => fn () => $this->signal(Cache::get('health:worker')),
             'scheduler' => fn () => $this->signal(strtotime(Cache::get('scheduler:last_run', '')) ?: null),
             'queue' => fn () => $this->queues(),

@@ -1,0 +1,67 @@
+{
+	admin off
+	persist_config off
+	auto_https off
+	default_sni localhost
+	servers {
+		protocols h1 h2
+	}
+	frankenphp {
+		php_ini display_errors Off
+		php_ini expose_php Off
+	}
+}
+
+(dev_proxy) {
+	header {
+		Cache-Control "no-store"
+		Referrer-Policy "no-referrer"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		-Server
+		-X-Powered-By
+	}
+	@restricted path /.env* /.git* /storage* /vendor* /oauth* /build/manifest.json /_debugbar* /_ignition*
+	respond @restricted 404
+	reverse_proxy unix/{$HOME}/.local/share/ai-newsroom/php.sock {
+		header_up Host {args[0]}
+		header_up -Forwarded
+		header_up -Cf-Access-*
+		header_up -Cf-Connecting-Ip
+		header_up Cookie "(^|;[ ]*)CF_Authorization=[^;]*" ""
+	}
+}
+
+https://:18443 {
+	bind 127.0.0.1
+	tls ../tls/localhost.crt ../tls/localhost.key
+	@unknown not host 127.0.0.1
+	respond @unknown 421
+	import dev_proxy 127.0.0.1:18443
+}
+
+# Origin khusus tunnel. Wajib aktifkan Protect with Access di konektor.
+http://:18081 {
+	bind 127.0.0.1
+	@access {
+		host app.guardianofnight.my.id
+		header X-Forwarded-Proto https
+		header_regexp Cf-Access-Jwt-Assertion ^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$
+	}
+	handle @access {
+		import dev_proxy app.guardianofnight.my.id
+	}
+	respond 403
+}
+
+# Kedua pintu masuk menetapkan host kanonis dan hanya meneruskan trafik HTTPS.
+http://:18082 {
+	bind unix/{$HOME}/.local/share/ai-newsroom/php.sock|0600
+	@unknown not host 127.0.0.1 app.guardianofnight.my.id
+	respond @unknown 421
+	root * public
+	php_server {
+		env HTTPS on
+		env SERVER_PORT 443
+	}
+}

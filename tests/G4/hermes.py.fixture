@@ -1,0 +1,44 @@
+import os, sys, json, socket, time, httpx
+def denied(*args,**kwargs):
+    raise RuntimeError("fixture prohibits network")
+socket.socket.connect = denied
+socket.create_connection = denied
+from run_agent import AIAgent
+calls=[]
+def fixture(self,req):
+    if req.url.host!='127.0.0.1' or req.url.path!='/v1/chat/completions':
+        raise RuntimeError('unexpected transport')
+    body=json.loads(req.content)
+    if body.get('tools'):
+        raise RuntimeError('unexpected tools')
+    calls.append(body['model'])
+    if body.get('stream'):
+        def event(delta,reason=None):
+            return 'data: '+json.dumps({'id':'offline','created':int(time.time()),'object':'chat.completion.chunk','model':body['model'],'choices':[{'index':0,'delta':delta,'finish_reason':reason}]})+'\n\n'
+        events=event({'role':'assistant','content':reply})+event({},'stop')+'data: [DONE]\n\n'
+        return httpx.Response(200,content=events,headers={'content-type':'text/event-stream'},request=req)
+    return httpx.Response(200,json={'id':'offline','created':int(time.time()),'object':'chat.completion','model':body['model'],
+        'choices':[{'index':0,'message':{'role':'assistant','content':reply},'finish_reason':'stop'}],
+        'usage':{'prompt_tokens':0,'completion_tokens':0,'total_tokens':0}},request=req)
+httpx.HTTPTransport.handle_request=fixture
+def turn(role,request):
+    global reply
+    reply=json.dumps(request['output'],ensure_ascii=False)
+    roles=['news-intelligence','trend-research','fact-editorial','instagram-strategist','content-creative','humanizer-id','publishing','performance-learning']
+    assert role in roles
+    a=AIAgent(base_url='http://127.0.0.1:20128/v1',provider='custom',api_mode='chat_completions',
+        api_key='offline-placeholder',model='fixture',enabled_toolsets=[],skip_context_files=True,
+        skip_memory=True,quiet_mode=True,max_iterations=1)
+    a.tools=[]
+    result=a.run_conversation(user_message=json.dumps(request.get('context',{})),system_message='Offline fixture. Role '+role+'. No tools.')
+    assert json.loads(result['final_response'])==request['output']
+    return json.loads(result['final_response'])
+if '--pipeline' in sys.argv:
+    for line in sys.stdin:
+        request=json.loads(line)
+        print('RESULT '+json.dumps(turn(request['role'],request)),flush=True)
+else:
+    for role in ['news-intelligence','trend-research','fact-editorial','instagram-strategist','content-creative','humanizer-id','publishing','performance-learning']:
+        turn(role,{'output':{'fixture':True}})
+    assert len(calls)==8
+    print('HERMES_FIXTURE_OK')

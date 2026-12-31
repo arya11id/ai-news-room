@@ -1,0 +1,76 @@
+{
+  "type": "object",
+  "required": [
+    "schema_version",
+    "id",
+    "correlation_id",
+    "event_time",
+    "content_revision",
+    "evidence_ids",
+    "retry",
+    "output"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "publication_plan.v1"
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160
+    },
+    "correlation_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1200,
+      "format": "uuid"
+    },
+    "event_time": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1200,
+      "format": "date-time"
+    },
+    "content_revision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "evidence_ids": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "minItems": 1,
+      "maxItems": 500
+    },
+    "retry": {
+      "const": 0
+    },
+    "output": {
+      "type": "object",
+      "required": [
+        "recommendations",
+        "publish"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "recommendations": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1200
+          },
+          "minItems": 0,
+          "maxItems": 64
+        },
+        "publish": {
+          "const": false
+        }
+      }
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

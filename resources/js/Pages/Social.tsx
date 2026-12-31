@@ -24,7 +24,10 @@ const reasons = {
     previous: 'Konfigurasi login ini sudah diganti.',
     connection: 'Periksa koneksi dan verifikasi ulang akun.',
     permission_missing: 'Izin posting belum tercatat.',
-    task_missing: 'Akses membuat konten di Halaman belum tercatat.',
+    task_missing: 'Periksa tugas CREATE_CONTENT, MANAGE dan MODERATE di Halaman.',
+    allowed: 'Akses publikasi terverifikasi. Publikasi otomatis tetap nonaktif.',
+    blocked: 'Periksa izin publikasi di Meta, lalu hubungkan ulang dan pilih Verifikasi.',
+    exhausted: 'Kuota publikasi habis. Verifikasi ulang setelah kuota tersedia.',
     unverified: 'Izin posting tercatat. Kemampuan menerbitkan belum diuji.',
 }
 type Account = Timing & Preferences & {

@@ -100,8 +100,10 @@ function drill(): void
     $dump = $dir.'/'.$id.'.dump';
     $restore = $dir.'/'.$id.'.restore';
     $run = static function (string $tool, array $args) use ($host, $port, $env) {
-        $bin = getenv('LOCALAPPDATA').'/envkit/services/postgres/18.7/bin/';
-        $process = new Process([$bin.$tool.'.exe', '-w', '-h', $host, '-p', $port, '-U', $env['DB_USERNAME'], ...$args], null, ['PGPASSWORD' => $env['DB_PASSWORD'], 'PGSERVICE' => false]);
+        $binary = PHP_OS_FAMILY === 'Windows'
+            ? getenv('LOCALAPPDATA').'/envkit/services/postgres/18.7/bin/'.$tool.'.exe'
+            : '/usr/bin/'.$tool;
+        $process = new Process([$binary, '-w', '-h', $host, '-p', $port, '-U', $env['DB_USERNAME'], ...$args], null, ['PGPASSWORD' => $env['DB_PASSWORD'], 'PGSERVICE' => false]);
         $process->setTimeout(300);
         verify($process->run() === 0, $tool);
     };

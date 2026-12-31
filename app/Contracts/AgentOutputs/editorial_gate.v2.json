@@ -1,0 +1,86 @@
+{
+  "type": "object",
+  "required": [
+    "schema_version",
+    "id",
+    "correlation_id",
+    "event_time",
+    "content_revision",
+    "evidence_ids",
+    "retry",
+    "output"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "editorial_gate.v2"
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160
+    },
+    "correlation_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1200,
+      "format": "uuid"
+    },
+    "event_time": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1200,
+      "format": "date-time"
+    },
+    "content_revision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "evidence_ids": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "minItems": 1,
+      "maxItems": 500
+    },
+    "retry": {
+      "const": 0
+    },
+    "output": {
+      "type": "object",
+      "required": [
+        "verdict",
+        "risk_flags",
+        "reason"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "verdict": {
+          "enum": [
+            "PASS",
+            "REVISE",
+            "BLOCK"
+          ]
+        },
+        "risk_flags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "minItems": 0,
+          "maxItems": 64
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1200
+        }
+      }
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

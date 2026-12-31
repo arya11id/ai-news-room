@@ -1,0 +1,17 @@
+[Unit]
+Description=AI Newsroom development callback origin
+PartOf=newsroom-private.target
+
+[Service]
+WorkingDirectory=%h/.local/share/ai-newsroom/release
+UMask=0077
+NoNewPrivileges=yes
+LimitCORE=0
+ExecStart=/usr/bin/frankenphp run --config %h/.local/share/ai-newsroom/Caddyfile.callback --adapter caddyfile
+Restart=on-failure
+RestartSec=5s
+StandardOutput=null
+StandardError=null
+
+[Install]
+WantedBy=newsroom-private.target

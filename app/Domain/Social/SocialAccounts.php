@@ -6,6 +6,7 @@ use App\Domain\Social\Providers\Facebook\FacebookPagesProvider;
 use App\Domain\Social\Providers\MetaProvider;
 use App\Domain\Social\Providers\Instagram\InstagramLoginProvider;
 use App\Domain\Social\Providers\Threads\ThreadsOAuthProvider;
+use App\Domain\Social\Providers\Instagram\UnifiedLoginProvider;
 use App\Models\SocialAccount;
 use App\Models\SocialAuthGrant;
 use App\Models\User;
@@ -98,7 +99,7 @@ final class SocialAccounts
         $this->inspect($account, false, true);
     }
 
-    private function inspect(SocialAccount $account, bool $refresh, bool $diagnostic = false): AccountDiscovery
+    private function inspect(SocialAccount $account, bool $refresh, bool $diagnostic = false, ?bool &$canPost = null): AccountDiscovery
     {
         $grant = SocialAuthGrant::where('provider_app_id', $account->provider_app_id)
             ->where('status', 'active')->find($account->grant_id);
@@ -122,7 +123,7 @@ final class SocialAccounts
             if (! $grant->access_token_encrypted) {
                 throw new MetaFailure('invalid_token');
             }
-            $this->provider->checkPage($account->platform_account_id, $token);
+            $canPost = $this->provider->checkPage($account->platform_account_id, $token);
             $result = $this->provider->inspect($grant->access_token_encrypted, $expires);
         } elseif ($refresh) {
             abort_unless($this->provider instanceof ThreadsOAuthProvider || $this->provider instanceof InstagramLoginProvider, 404);
@@ -144,17 +145,27 @@ final class SocialAccounts
     public function verify(?User $actor, SocialAccount $account, bool $refresh = false): bool
     {
         abort_if($account->connection_status === 'disconnected', 409);
+        $quotaProvider = $this->provider instanceof UnifiedLoginProvider || $this->provider instanceof ThreadsOAuthProvider;
+        $quota = 'unknown';
+        $canPost = null;
         $reason = null;
         $result = null;
         try {
-            $result = $this->inspect($account, $refresh);
+            $discovery = $this->inspect($account, $refresh, canPost: $canPost);
+            if ($quotaProvider) {
+                abort_unless($account->platform === $this->provider::PLATFORM, 409);
+                $quota = $this->provider instanceof UnifiedLoginProvider && ! in_array('instagram_content_publish', $discovery->scopes, true)
+                    ? 'blocked'
+                    : $this->provider->publishingQuota($account->platform_account_id, $discovery->token);
+            }
+            $result = $discovery;
         } catch (MetaFailure $e) {
             $reason = $e->reason;
         } catch (DecryptException) {
             $reason = 'decrypt_failed';
         }
 
-        return DB::transaction(function () use ($account, $actor, $reason, $result, $refresh) {
+        return DB::transaction(function () use ($account, $actor, $reason, $result, $refresh, $canPost, $quotaProvider, $quota) {
             DB::table('social_provider_apps')->where('id', $account->provider_app_id)->lockForUpdate()->first();
             $fresh = SocialAccount::lockForUpdate()->findOrFail($account->id);
             abort_unless($account->getRawOriginal('access_token_encrypted') === $fresh->getRawOriginal('access_token_encrypted'), 409);
@@ -162,8 +173,15 @@ final class SocialAccounts
             abort_unless($fresh->grant_id === $account->grant_id
                 && $fresh->connection_status === $account->connection_status, 409);
             if (! $reason) {
-                abort_unless(SocialAuthGrant::whereKey($fresh->grant_id)->where('status', 'active')
-                    ->where('provider_user_id', $result->subject)->exists(), 409);
+                $activeGrant = SocialAuthGrant::whereKey($fresh->grant_id)->where('status', 'active')
+                    ->where('provider_user_id', $result->subject)->lockForUpdate()->first();
+                abort_unless($activeGrant && $fresh->platform_account_id === $account->platform_account_id
+                    && $fresh->provider_app_id === $activeGrant->provider_app_id, 409);
+                if ($quotaProvider && (($activeGrant->grant_expires_at && now()->gte($activeGrant->grant_expires_at))
+                    || ($result->expires !== null && $result->expires <= now()->timestamp))) {
+                    $reason = 'expired';
+                    $quota = 'unknown';
+                }
             }
             $fresh->connection_status = match ($reason) {
                 null => 'connected_limited','expired' => 'expired','invalid_token' => 'revoked',default => 'degraded',
@@ -183,6 +201,42 @@ final class SocialAccounts
                 }
                 $fresh->username = $result->accounts[$account->platform_account_id]['username'];
                 $fresh->scopes = $result->scopes;
+            }
+            if ($this->provider instanceof FacebookPagesProvider) {
+                $capability = 'unknown';
+                if ($result) {
+                    $grant = SocialAuthGrant::lockForUpdate()->findOrFail($fresh->grant_id);
+                    abort_unless($fresh->platform === 'facebook_page'
+                        && $fresh->platform_account_id === $account->platform_account_id
+                        && $grant->status === 'active'
+                        && hash_equals($result->token, (string) $grant->access_token_encrypted), 409);
+                    if ($fresh->token_expires_at?->isPast()
+                        || ($grant->expires_at && now()->gte($grant->expires_at))
+                        || ($grant->grant_expires_at && now()->gte($grant->grant_expires_at))) {
+                        $fresh->connection_status = 'expired';
+                        $reason = 'expired';
+                    } elseif (! in_array('pages_manage_posts', $result->scopes, true)
+                        || ! FacebookPagesProvider::hasPostingTasks($page['tasks']) || $canPost === false) {
+                        $capability = 'blocked';
+                    } elseif ($canPost === true) {
+                        $capability = 'allowed';
+                        $fresh->connection_status = 'connected_ready';
+                    }
+                }
+            }
+            if ($quotaProvider || $this->provider instanceof FacebookPagesProvider) {
+                if ($quotaProvider) {
+                    $capability = $quota;
+                    if (! $reason && $quota === 'allowed') {
+                        $fresh->connection_status = 'connected_ready';
+                    }
+                }
+                $fresh->capabilities = array_merge($fresh->capabilities ?? [], ['publish_capability' => $capability]);
+                DB::table('social_capability_checks')->upsert([[
+                    'social_account_id' => $fresh->id, 'capability' => 'publish', 'status' => $capability,
+                    'checked_at' => now(), 'created_at' => now(), 'updated_at' => now(),
+                    'metadata' => json_encode($quotaProvider ? ['method' => 'publishing_quota'] : ['method' => 'graph_read', 'can_post' => $canPost]),
+                ]], ['social_account_id', 'capability'], ['status', 'checked_at', 'metadata', 'updated_at']);
             }
             $fresh->save();
             $this->event($actor, $refresh ? ($reason ? 'refresh_failed' : 'refreshed') : ($reason ? 'verify_failed' : 'verified'), $fresh, $reason);

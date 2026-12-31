@@ -1,0 +1,21 @@
+[Unit]
+Description=AI Newsroom development via Cloudflare Access
+After=newsroom-private-web.service
+Requires=newsroom-private-web.service
+PartOf=newsroom-private.target
+ConditionFileNotEmpty=%h/.local/share/ai-newsroom/tunnel.token
+
+[Service]
+WorkingDirectory=%h/.local/share/ai-newsroom
+UMask=0077
+NoNewPrivileges=yes
+LimitCORE=0
+ExecStart=%h/.local/share/ai-newsroom/cloudflared-2026.12.2 tunnel --no-autoupdate --metrics 127.0.0.1:20281 --loglevel error run --token-file %h/.local/share/ai-newsroom/tunnel.token
+Restart=on-failure
+RestartSec=15s
+TimeoutStopSec=45s
+StandardOutput=null
+StandardError=null
+
+[Install]
+WantedBy=newsroom-private.target

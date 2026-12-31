@@ -15,6 +15,8 @@ class FacebookPagesTest extends TestCase
 
     private bool $outage = false;
 
+    private bool $omitLifetime = false;
+
     public function test_outage_permission_loss_and_recovery_notifications(): void
     {
         $this->actingAs($this->member());
@@ -43,6 +45,33 @@ class FacebookPagesTest extends TestCase
 
     private bool $permission = true;
 
+    private ?bool $canPost = null;
+    private bool $managePosts = false;
+    private array $tasks = ['ANALYZE'];
+
+    public function test_page_readiness_requires_live_permission_tasks_and_explicit_can_post(): void
+    {
+        $this->actingAs($this->member());
+        $this->login();
+        $this->post(self::BASE.'select', ['accounts' => ['41']])->assertRedirect('/social');
+        $account = SocialAccount::sole();
+        $all = ['CREATE_CONTENT', 'MANAGE', 'MODERATE'];
+        foreach ([
+            [true, true, $all, 'allowed'],
+            [false, true, $all, 'blocked'],
+            [null, true, $all, 'unknown'],
+            [true, false, $all, 'blocked'],
+            [true, true, ['MANAGE', 'MODERATE'], 'blocked'],
+        ] as [$this->canPost, $this->managePosts, $this->tasks, $expected]) {
+            $this->post(self::BASE.'accounts/'.$account->id.'/verify')->assertRedirect();
+            $account->refresh();
+            $this->assertSame($expected, $account->capabilities['publish_capability']);
+            $this->assertSame($expected === 'allowed' ? 'connected_ready' : 'connected_limited', $account->connection_status);
+            $this->assertDatabaseHas('social_capability_checks', ['social_account_id' => $account->id, 'capability' => 'publish', 'status' => $expected]);
+            $this->getJson('/api/social/accounts')->assertJsonPath('0.publish', false);
+        }
+    }
+
     private bool $wrongPage = false;
 
     private bool $revoked = false;
@@ -65,23 +94,28 @@ class FacebookPagesTest extends TestCase
             if ($path === '/v27.0/oauth/access_token') {
                 $this->assertSame('POST', $request->method());
 
+                if ($this->omitLifetime && ! isset($request['code'])) {
+                    return Http::response(['access_token' => 'fixture-user']);
+                }
+
                 return Http::response(['access_token' => isset($request['code']) ? 'fixture-short' : 'fixture-user', 'expires_in' => 5184000]);
             }
+            $this->assertSame('GET', $request->method());
             if ($request->hasHeader('Authorization', 'Bearer fixture-page-41')) {
                 $this->assertSame('/v27.0/me', $path);
                 if ($this->revoked) {
                     return Http::response(['error' => ['code' => 190]], 400);
                 }
 
-                return Http::response(['id' => $this->wrongPage ? '42' : '41', 'name' => 'Redaksi']);
+                return Http::response(['id' => $this->wrongPage ? '42' : '41', 'name' => 'Redaksi', 'can_post' => $this->canPost]);
             }
             $this->assertTrue($request->hasHeader('Authorization', 'Bearer fixture-user'));
             $id = isset($request['after']) ? '42' : '41';
 
             return Http::response(match ($path) {
                 '/v27.0/me' => ['id' => $this->subject],
-                '/v27.0/me/permissions' => ['data' => [['permission' => 'pages_show_list', 'status' => 'granted'], ['permission' => 'pages_read_engagement', 'status' => $this->permission ? 'granted' : 'declined']]],
-                '/v27.0/me/accounts' => ['data' => [['id' => $id, 'name' => 'Halaman '.$id, 'tasks' => ['ANALYZE'], 'access_token' => 'fixture-page-'.$id]],
+                '/v27.0/me/permissions' => ['data' => [['permission' => 'pages_manage_posts', 'status' => $this->managePosts ? 'granted' : 'declined'], ['permission' => 'pages_show_list', 'status' => 'granted'], ['permission' => 'pages_read_engagement', 'status' => $this->permission ? 'granted' : 'declined']]],
+                '/v27.0/me/accounts' => ['data' => [['id' => $id, 'name' => 'Halaman '.$id, 'tasks' => $this->tasks, 'access_token' => 'fixture-page-'.$id]],
                     'paging' => $id === '41' ? ['next' => 'https://untrusted.example.test', 'cursors' => ['after' => 'next']] : []],
             });
         });
@@ -102,6 +136,17 @@ class FacebookPagesTest extends TestCase
         $this->post(self::BASE.'finish', compact('ticket'))->assertRedirect('/social');
         $this->post(self::BASE.'finish', compact('ticket'))->assertStatus(400);
         $this->get(self::CALLBACK.$query)->assertStatus(400);
+    }
+
+    public function test_long_token_without_lifetime_keeps_unknown_expiry_after_page_selection(): void
+    {
+        $this->omitLifetime = true;
+        $this->actingAs($this->member());
+        $this->login();
+        $this->post(self::BASE.'select', ['accounts' => ['41']])->assertRedirect('/social');
+        $page = SocialAccount::where('platform', 'facebook_page')->sole();
+        $this->assertNull($page->token_expires_at);
+        $this->assertNull(SocialAuthGrant::findOrFail($page->grant_id)->expires_at);
     }
 
     public function test_two_pages_separate_tokens_and_isolated_actions(): void

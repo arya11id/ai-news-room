@@ -54,3 +54,34 @@ foreach (['threads' => \App\Domain\Social\Providers\Threads\ThreadsOAuthProvider
     Schedule::call(fn () => \App\Jobs\RefreshSocialToken::enqueue(app($provider)))
         ->name("newsroom-{$platform}-refresh")->hourlyAt(15)->withoutOverlapping(30);
 }
+
+Schedule::call(fn () => app(\App\Domain\News\Discovery::class)->start())
+    ->name('newsroom-rss-poll')->environments(['local'])->everyFifteenMinutes()->withoutOverlapping(14);
+
+Schedule::call(function () {
+    if (config('social.auto_publish')!==false) {
+        return;
+    }
+    $ids = \Illuminate\Support\Facades\DB::table('workflow_runs')
+        ->where('workflow_type','editorial.g3')->where('status','ready_for_g4')->orderBy('id')->limit(3)->pluck('id');
+    foreach ($ids as $id) {
+        \App\Jobs\ProcessRadarReview::dispatch($id)->onConnection('redis')->onQueue('default');
+    }
+})->name('newsroom-g4-dispatch')->environments(['local'])->everyMinute()->withoutOverlapping(2);
+
+Artisan::command('g4:hermes {--simulate-free}', function () {
+    if (!app()->environment('local') || config('social.auto_publish')!==false) return 1;
+    if ($this->option('simulate-free')) {
+        \App\Jobs\TestHermesPipeline::dispatch()->onConnection('redis')->onQueue('default');
+    }
+    $this->line(json_encode(\Illuminate\Support\Facades\Cache::get('g4:simulation',['state'=>'idle'])));
+})->purpose('Check last private Hermes simulation or enqueue a synthetic Free Tier run');
+
+Artisan::command('radar:categories', function () {
+    $count = app(\App\Domain\News\RadarCategories::class)->batch();
+    $this->line('classified='.$count);
+    return $count<0 ? 1 : 0;
+})->purpose('Classify one batch of RSS headlines');
+
+Schedule::command('radar:categories')->environments(['local'])->everyMinute()
+    ->withoutOverlapping(3)->runInBackground();

@@ -4,6 +4,7 @@ namespace App\Domain\Social\Providers\Instagram;
 
 use App\Domain\Social\AccountDiscovery;
 use App\Domain\Social\MetaFailure;
+use App\Domain\Social\PublishingQuota;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 
@@ -65,6 +66,13 @@ final class UnifiedLoginProvider extends InstagramOAuthProvider
         return $this->inspect($token, $ttl === 0 ? 0 : now()->timestamp + $ttl);
     }
 
+    public function publishingQuota(string $id, #[\SensitiveParameter] string $token): string
+    {
+        return PublishingQuota::check(fn () => $this->graph(
+            $id.'/content_publishing_limit', ['fields' => 'quota_usage,config'], $token
+        ));
+    }
+
     public function inspect(#[\SensitiveParameter] string $token, int $expires): AccountDiscovery
     {
         if ($expires !== 0 && $expires <= now()->timestamp) {
@@ -95,6 +103,13 @@ final class UnifiedLoginProvider extends InstagramOAuthProvider
             }
         }
 
-        return new AccountDiscovery($business, $token, $expires ?: null, ['instagram_basic'], $accounts);
+        $permissions = $this->graph('me/permissions', [], $token);
+        $scopes = collect($permissions['data'] ?? [])->whereStrict('status', 'granted')
+            ->pluck('permission')->filter(fn ($scope) => is_string($scope))->values()->all();
+        if (! in_array('instagram_basic', $scopes, true)) {
+            throw new MetaFailure('missing_permissions');
+        }
+
+        return new AccountDiscovery($business, $token, $expires ?: null, $scopes, $accounts);
     }
 }

@@ -1,0 +1,11 @@
+{
+  "version": "simulasi-id-v1",
+  "scope": "synthetic_only",
+  "brand": "AI NEWSROOM    /    UJI INTERNAL",
+  "background": "#10151b",
+  "accent": "#e4ff42",
+  "width": 1080,
+  "height": 1920,
+  "slides": ["Sampul", "Peristiwa", "Fasilitas", "Batas informasi", "Penutup"],
+  "footer": "SIMULASI"
+}

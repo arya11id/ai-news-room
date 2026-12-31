@@ -2,6 +2,7 @@
 
 namespace App\Domain\Social;
 
+use App\Domain\Social\Providers\Facebook\FacebookPagesProvider;
 use App\Models\SocialAccount;
 use Illuminate\Support\Carbon;
 
@@ -41,16 +42,21 @@ final class AccountStatus
             'threads' => $has(['threads_basic']),
             'facebook_page' => $has(['pages_show_list']) && $has(['pages_read_engagement']),
         };
+        $capability = $active ? ($account->capabilities['publish_capability'] ?? 'unknown') : 'unknown';
         $permission = match ($account->platform) {
             'instagram' => $has(['instagram_content_publish', 'instagram_business_content_publish']),
-            'threads' => $has(['threads_content_publish']),
+            'threads' => $has(['threads_content_publish']) || in_array($capability, ['allowed', 'exhausted'], true),
             'facebook_page' => $has(['pages_manage_posts']),
         };
         $publication = match (true) {
             $previous => 'previous',
             ! $active || ! $profile => 'connection',
+            $capability === 'exhausted' => 'exhausted',
+            ! $page && $capability === 'blocked' => 'blocked',
             ! $permission => 'permission_missing',
-            $page && ! in_array('CREATE_CONTENT', $tasks, true) => 'task_missing',
+            $page && ! FacebookPagesProvider::hasPostingTasks($tasks) => 'task_missing',
+            $page && ($account->capabilities['publish_capability'] ?? null) === 'blocked' => 'blocked',
+            $status === 'connected_ready' && $capability === 'allowed' => 'allowed',
             default => 'unverified',
         };
 
