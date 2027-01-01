@@ -27,8 +27,8 @@ final class ProcessRadarReview implements ShouldQueue, ShouldBeUnique
         $lock = Cache::lock('g4:radar:processing',540);
         if (!$lock->get()) return;
         try {
-            if (!Cache::add('g4:radar:pace',true,65)) return;
-            RadarProfile::prepare($run);
+            if (Pipeline::quotaWaiting() || !Cache::add('g4:radar:pace',true,65)) return;
+            if (!Pipeline::checkpoint($run->id)) RadarProfile::prepare($run);
             $runtime = new RadarHermes($run);
             (new Pipeline($runtime))->execute($run->id);
         } catch (\Throwable $e) {

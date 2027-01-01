@@ -19,9 +19,24 @@ final class Pipeline
 
     public function __construct(private AgentRuntime $runtime) {}
 
+    public static function quotaWaiting(): bool
+    {
+        $payload=DB::table('workflow_events')->where('event_type','pipeline.ready_for_g4')
+            ->where('payload->reason','groq_quota')->latest('id')->value('payload');
+        return (json_decode($payload??'{}',true)['retry_at']??0)>time();
+    }
+
+    public static function checkpoint(int $id): ?array
+    {
+        $payload=DB::table('workflow_events')->where('workflow_run_id',$id)
+            ->where('event_type','pipeline.ready_for_g4')->latest('id')->value('payload');
+        $saved=json_decode($payload??'{}',true,flags:JSON_THROW_ON_ERROR);
+        return ($saved['reason']??null)==='groq_quota' ? $saved : null;
+    }
+
     public function execute(int $id): void
     {
-        if (config('social.auto_publish') !== false || ! $this->runtime->available()) {
+        if (config('social.auto_publish') !== false || (self::checkpoint($id)['retry_at']??0)>time() || ! $this->runtime->available()) {
             return;
         }
         $lock = Cache::lock('g4:workflow:'.$id,600);
@@ -62,11 +77,35 @@ final class Pipeline
             || $data['human_review_required']!==true || $data['auto_publish']!==false) {
             throw new \RuntimeException('missing_candidate');
         }
+        $checkpoint=self::checkpoint($run->id);
+        $restoring=$checkpoint!==null;
         $previous = [];
         foreach (self::STAGES as $stage=>[$role,$schema]) {
             $def = DB::table('agent_definitions')->where('code',$role)->firstOrFail();
             $ctx = ['untrusted_rss'=>$items,'lead_id'=>$data['lead_id'],'topic_id'=>$data['topic_id'],'previous'=>$previous];
+            if ($restoring) {
+                $saved=DB::table('agent_runs')->where('workflow_run_id',$run->id)->where('stage',$stage)->latest('id')->first();
+                if (!$saved || $saved->model_id!==$this->runtime->version() || $saved->schema_version!==$schema ||
+                    $saved->news_candidate_id!==$data['lead_id'] || $saved->agent_definition_id!==$def->id) {
+                    throw new \RuntimeException('checkpoint_mismatch');
+                }
+                if ($stage!==$checkpoint['stage']) {
+                    $env=json_decode($saved->output_payload,true,flags:JSON_THROW_ON_ERROR);
+                    if ($saved->status!=='completed' || $env['correlation_id']!==$run->correlation_id ||
+                        $env['schema_version']!==$schema || $env['evidence_ids']!==$ids ||
+                        ($env['output']['verdict']??'PASS')!=='PASS' || !empty($env['output']['risk_flags'])) {
+                        throw new \RuntimeException('checkpoint_mismatch');
+                    }
+                    Contract::validate($env,$previous,$data['slide_count']??5);
+                    $previous[$stage]=$env['output'];
+                    continue;
+                }
+                if ($saved->status!=='failed' || $saved->id!==$checkpoint['step']) throw new \RuntimeException('checkpoint_mismatch');
+                if ($this->runtime instanceof RadarHermes) $this->runtime->resume($stage,$previous,$ctx);
+                $restoring=false;
+            }
             $hash = hash('sha256',json_encode([$run->correlation_id,$stage,$ctx,$def->skill_manifest,$this->runtime->version()],JSON_THROW_ON_ERROR));
+            if ($checkpoint && $stage===$checkpoint['stage']) $hash=hash('sha256',$hash.':'.$checkpoint['step']);
             $start = hrtime(true);
             $step = DB::table('agent_runs')->insertGetId([
                 'workflow_run_id'=>$run->id,'correlation_id'=>$run->correlation_id,'stage_key'=>$hash,'stage'=>$stage,
@@ -79,7 +118,7 @@ final class Pipeline
                 $envelope = ['id'=>'stage-'.$step,'correlation_id'=>$run->correlation_id,'event_time'=>now()->toISOString(),
                     'content_revision'=>in_array($stage,['creative','humanize','final_qa'],true)?1:0,
                     'schema_version'=>$schema,'evidence_ids'=>$ids,'retry'=>0,'output'=>$output];
-                Contract::validate($envelope,$previous);
+                Contract::validate($envelope,$previous,$data['slide_count']??5);
                 $gate = $output['verdict'] ?? 'PASS';
                 if (! empty($output['risk_flags'])) {
                     $gate = 'BLOCK';
@@ -93,11 +132,23 @@ final class Pipeline
                 }
                 $previous[$stage]=$output;
             } catch (\Throwable $e) {
+                if ($e->getMessage()==='groq_quota') {
+                    $attempt=($stage===($checkpoint['stage']??null) ? $checkpoint['attempt'] : 0)+1;
+                    $retry=time()+min(3600,300*(2**min(4,$attempt-1)));
+                    DB::transaction(function () use ($run,$step,$stage,$attempt,$retry) {
+                        DB::table('agent_runs')->where('id',$step)->where('status','running')
+                            ->update(['status'=>'failed','error_code'=>'groq_quota','finished_at'=>now(),'updated_at'=>now()]);
+                        self::transition($run->id,'ready_for_g4',['reason'=>'groq_quota','stage'=>$stage,
+                            'step'=>$step,'attempt'=>$attempt,'retry_at'=>$retry]);
+                    });
+                    return;
+                }
                 DB::table('agent_runs')->where('id',$step)->where('status','running')
                     ->update(['status'=>'failed','error_code'=>'validation_or_runtime','finished_at'=>now(),'updated_at'=>now()]);
                 throw $e;
             }
         }
+        if ($restoring) throw new \RuntimeException('checkpoint_mismatch');
         app(ReviewStore::class)->create($run,$data,$previous,$this->runtime->version());
     }
 

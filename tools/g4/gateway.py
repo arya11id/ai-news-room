@@ -30,6 +30,52 @@ def infer(system=SYSTEM, fixture=FIXTURE, *, news_only=True, role='news-intellig
         meter['status'] = 'ok'
     finally:
         record(role, started, meter['status'], meter['usage'], count)
+        # Hermes may wrap transport exceptions. Signal quota only after metrics flush.
+        if meter['status']=='limit' and not news_only:
+            os._exit(75)
+
+
+def provider_status(status, db, started):
+    if status == 429:
+        return 'limit'
+    # 9Router can wrap a Groq 429 in a proxy error. Only correlate a
+    # fresh error for a single active Groq connection. Never read its body.
+    if 500 <= status < 600:
+        try:
+            with sqlite3.connect(db.as_uri()+'?mode=ro', uri=True, timeout=.2) as conn:
+                limited, = conn.execute("""
+                    SELECT count(*) = 1 AND max(
+                        CAST(json_extract(data,'$.errorCode') AS TEXT) = '429'
+                        AND julianday(json_extract(data,'$.lastErrorAt'))
+                            BETWEEN julianday(?, 'unixepoch') AND julianday('now'))
+                    FROM providerConnections WHERE provider='groq' AND isActive=1
+                """, (started,)).fetchone()
+                if limited:
+                    return 'limit'
+        except sqlite3.Error:
+            pass
+    return 'provider'
+
+
+def router_usage(db, started, usage):
+    """Use the recorded request, never assume a fixed adjustment."""
+    if not isinstance(usage, dict) or type(usage.get('completion_tokens')) is not int:
+        return None
+    for delay in (0, .1, .3, .6):
+        time.sleep(delay)
+        try:
+            with sqlite3.connect(db.as_uri()+'?mode=ro', uri=True, timeout=.2) as conn:
+                rows = conn.execute("""SELECT promptTokens,completionTokens FROM usageHistory
+                    WHERE provider='groq' AND model=? AND status='ok' AND completionTokens=?
+                    AND julianday(timestamp) BETWEEN julianday(?, 'unixepoch') AND julianday('now')
+                    LIMIT 2""", (MODEL.split('/',1)[1], usage['completion_tokens'], started)).fetchall()
+        except sqlite3.Error:
+            return None
+        if rows:
+            if len(rows)==1:
+                return dict(prompt_tokens=rows[0][0], completion_tokens=rows[0][1])
+            return None
+    return None
 
 
 def _infer(system, fixture, news_only, meter):
@@ -52,7 +98,9 @@ def _infer(system, fixture, news_only, meter):
             raise PermissionError()
         sent = True
         # Forward only fixed synthetic content, never Hermes environment or history.
-        payload = dict(model=MODEL, stream=False, max_tokens=1536, reasoning_effort='low',
+        count=len(json.loads(fixture).get('layout',[])) if not news_only else 5
+        budget=max(1536,min(4608,512+count*200)) if 'content-creative' in system else 1536
+        payload = dict(model=MODEL, stream=False, max_tokens=budget, reasoning_effort='low',
                        response_format={'type': 'json_object'},
                        messages=[dict(role='system', content=system), dict(role='user', content=fixture)])
         db = ROOT / 'home/.9router/db/data.sqlite'
@@ -62,16 +110,17 @@ def _infer(system, fixture, news_only, meter):
                 ORDER BY h.timestamp DESC LIMIT 1""", (MODEL.split('/', 1)[1],)).fetchone()
         client = http.client.HTTPConnection('127.0.0.1', 20128, timeout=24)
         try:
+            started = time.time()
             client.request('POST', '/v1/chat/completions', json.dumps(payload),
                            {'Authorization': 'Bearer '+key, 'Content-Type': 'application/json'})
             response = client.getresponse()
             if response.status != 200:
-                meter['status'] = 'limit' if response.status == 429 else 'provider'
-                raise SystemExit(42)
+                meter['status'] = provider_status(response.status, db, started)
+                raise SystemExit(75 if meter['status']=='limit' else 42)
             data = json.loads(response.read(131072))
         finally:
             client.close()
-        meter['usage'] = data.get('usage')
+        meter['usage'] = router_usage(db, started, data.get('usage'))
         meter['status'] = 'invalid'
         choice = data['choices'][0]
         if choice['finish_reason'] != 'stop' or choice['message'].get('tool_calls'):
@@ -151,7 +200,7 @@ class Probe(BaseHTTPRequestHandler):
                 raise ValueError()
         else:
             if (not isinstance(copy,dict) or set(copy)!={'slides','caption','hashtags'}
-                    or not isinstance(copy['slides'],list) or len(copy['slides'])!=5
+                    or not isinstance(copy['slides'],list) or not 1<=len(copy['slides'])<=20
                     or not isinstance(copy['caption'],str) or not isinstance(copy['hashtags'],list)
                     or not all(isinstance(t,str) for t in copy['hashtags'])):
                 raise ValueError()
@@ -162,10 +211,12 @@ class Probe(BaseHTTPRequestHandler):
             previous = {'humanize':copy}
         rules = (' Draf satu sumber untuk review manusia. Gunakan judul informatif. '
                  'Jangan menyebut unit terkait, peluncuran, harga atau fakta tambahan. '
-                 'Slide kelima adalah catatan redaksi internal. Jangan mengatribusikan '
-                 'keterbatasan verifikasi kepada detikNews. Jangan menyebut detikNews pada slide kelima.')
+                 'Catatan redaksi bersifat internal. Jangan mengatribusikan '
+                 'keterbatasan verifikasi kepada detikNews. Jangan menyebut detikNews pada slide penutup.')
         if hasattr(self,'job'):
             rules=' Jangan mengatribusikan catatan verifikasi internal kepada sumber.'
+        if stage=='final_qa':
+            rules+=' Periksa semua slide revisi sesuai urutan yang diberikan. Jumlah slide boleh 1 sampai 20.'
         return dict(policy=state.brain['policy'],role='content-creative' if stage=='creative' else 'fact-editorial',
                     task=state.brain[stage]+rules,schema=state.schemas[stage],layout=state.layout['slides'],
                     source=state.article['source'],previous=previous)
@@ -178,7 +229,7 @@ class Probe(BaseHTTPRequestHandler):
             return self.send_error(403)
         try:
             size = int(self.headers.get('Content-Length',0))
-            if self.headers.get('Transfer-Encoding') or not 0<size<=(16384 if studio else 256):
+            if self.headers.get('Transfer-Encoding') or not 0<size<=(131072 if studio else 256):
                 raise ValueError()
             data = json.loads(self.rfile.read(size))
             if self.path.endswith('/cancel'):
@@ -196,7 +247,11 @@ class Probe(BaseHTTPRequestHandler):
                 run = subprocess.run([sys.executable,'-I','-B',str(ROOT/'synthetic.py')],cwd=home,
                     env=dict(HOME=home,HERMES_HOME=home,PATH='/usr/bin:/bin'),
                     input=json.dumps(request).encode(),stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,
-                    timeout=40,check=True)
+                    timeout=40,check=False)
+            if run.returncode == 75 and not studio and hasattr(self,'job'):
+                state.clear()
+                return self.reply(dict(error='groq_quota',profile=state.profile,stage=data['stage']))
+            run.check_returncode()
             line, = [v[7:] for v in run.stdout.splitlines() if v.startswith(b'RESULT ')]
             output = json.loads(line) if studio else state.finish(data['stage'],json.loads(line))
             self.reply(dict(stage=data['stage'],model=MODEL,profile=state.profile,output=output))

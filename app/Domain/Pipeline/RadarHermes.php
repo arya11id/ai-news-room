@@ -23,6 +23,7 @@ final class RadarHermes extends HermesSimulation
     }
 
     public function candidate(): int {return $this->manifest['candidate'];}
+    public function slideCount(): int {return $this->manifest['slide_count']??5;}
 
     public function verifyCopy(array $copy): void
     {
@@ -43,7 +44,7 @@ final class RadarHermes extends HermesSimulation
                 if (!str_contains($copy['caption'],$fact)) throw new RuntimeException('facts_changed');
                 $text = str_replace($fact,'',$text);
             }
-            if (preg_match('/\pN|unit terkait/iu',$text) || preg_match('/detiknews/iu',$copy['slides'][4]['body'])) {
+            if (preg_match('/\pN|unit terkait/iu',$text) || preg_match('/detiknews/iu',$copy['slides'][array_key_last($copy['slides'])]['body'])) {
                 throw new RuntimeException('facts_changed');
             }
         }
@@ -79,6 +80,23 @@ final class RadarHermes extends HermesSimulation
         $item = $context['untrusted_rss'][0];
         return $item->id===$context['lead_id'] && $item->id===$this->manifest['candidate'] &&
             $item->title===$this->manifest['source']['title'] && $item->summary===$this->manifest['source']['summary'];
+    }
+
+    public function resume(string $stage,array $prior,array $context): void
+    {
+        if (!$this->general || !$this->checkSource($context) ||
+            array_keys($prior)!==array_slice(array_keys(Pipeline::STAGES),0,count($prior)) ||
+            array_keys(Pipeline::STAGES)[count($prior)]!==$stage) throw new RuntimeException('selection_changed');
+        if (isset($prior['news'])) $prior['news']['shortlist']=[1];
+        if (isset($prior['preflight'])) {
+            foreach ($prior['preflight']['claims'] as &$claim) $claim['evidence_id']=1;
+            unset($claim);
+        }
+        $json=json_encode(['profile'=>$this->profile,'stage'=>$stage,'prior'=>(object)$prior],JSON_THROW_ON_ERROR);
+        $tmp=tempnam(dirname($this->file),'resume');
+        if (!$tmp || file_put_contents($tmp,$json)!==strlen($json) ||
+            !rename($tmp,dirname($this->file).'/'.$this->run.'.resume')) throw new RuntimeException('resume_failed');
+        $this->completed=count($prior);
     }
 
     public function generate(string $role,string $stage,string $schema,array $context): array

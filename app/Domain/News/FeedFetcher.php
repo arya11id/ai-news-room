@@ -111,14 +111,28 @@ final class FeedFetcher
         return $result + ['http_status' => $status, 'latency_ms' => (int) ((hrtime(true) - $start) / 1e6)];
     }
 
-    private function request(string $url, string $host, string $ip, int $timeout, ?object $source): array
+    public function publicDocument(string $url, int $timeout): string
+    {
+        $url = $this->normalize($url);
+        $host = parse_url($url, PHP_URL_HOST);
+        if (!str_starts_with($url,'https://') || $timeout < 1 ||
+            !RateLimiter::attempt('evidence:'.hash('sha256',$host), 8, fn()=>true, 60)) {
+            throw new RuntimeException('unsafe_or_limited');
+        }
+        $ip = $this->publicAddress(@gethostbynamel($host.'.') ?: []);
+        [$status, , $body] = $this->request($url,$host,$ip,min($timeout,4000),null,true);
+        if ($status!==200) throw new RuntimeException('http_error');
+        return $body;
+    }
+
+    private function request(string $url, string $host, string $ip, int $timeout, ?object $source, bool $document=false): array
     {
         $port = str_starts_with($url, 'https:') ? 443 : 80;
         $body = '';
         $location = null;
         $large = false;
         $headers = [];
-        $requestHeaders = ['Accept: application/rss+xml, application/atom+xml, application/xml, text/xml'];
+        $requestHeaders = $document ? ['Accept: application/xml, text/xml, text/html'] : ['Accept: application/rss+xml, application/atom+xml, application/xml, text/xml'];
         foreach (['If-None-Match' => $source?->etag, 'If-Modified-Since' => $source?->last_modified_header] as $key => $value) {
             if ($value && preg_match('/^[ -~]{1,190}$/D', $value)) {
                 $requestHeaders[] = $key.': '.$value;

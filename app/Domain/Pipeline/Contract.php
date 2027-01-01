@@ -26,9 +26,9 @@ final class Contract
         return $process->getOutput();
     }
 
-    public static function validate(array $envelope, array $previous): void
+    public static function validate(array $envelope, array $previous,int $count=5): void
     {
-        if (self::local('validate',$envelope) !== 'valid') {
+        if ($count<1 || $count>20 || self::local('validate',['expectedSlides'=>$count]+$envelope) !== 'valid') {
             throw new RuntimeException('invalid_schema');
         }
         $out = $envelope['output'];
@@ -49,7 +49,7 @@ final class Contract
         if (isset($out['recommended_hook']) && ! in_array($out['recommended_hook'],array_column($out['hook_candidates'],'text'),true)) {
             throw new RuntimeException('unknown_hook');
         }
-        if (isset($out['slides']) && array_column($out['slides'],'index') !== [1,2,3,4,5]) {
+        if (isset($out['slides']) && array_column($out['slides'],'index') !== range(1,$count)) {
             throw new RuntimeException('invalid_slides');
         }
         if (isset($out['substantive_change_detected'])) {

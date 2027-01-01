@@ -48,6 +48,23 @@ class Stages:
         self.profile = hashlib.sha256(b''.join(files)).hexdigest()
         self.schemas = {stage:json.loads((RELEASE/'app/Contracts/AgentOutputs'/(schema+'.json')).read_bytes())
                         ['properties']['output'] for stage, (_,schema) in STAGES.items()}
+        self.count = self.article.get('slide_count',5) if job else 5
+        if type(self.count) is not int or not 1<=self.count<=20:
+            raise ValueError()
+        n=self.count
+        self.patch=dict(PATCH, properties=dict(PATCH['properties'],index=dict(type='integer',minimum=1,maximum=n)))
+        if n!=5:
+            self.layout['slides']=['Inti berita'] + [f'Rincian {i}' for i in range(2,n)] + (['Catatan redaksi'] if n>1 else [])
+            for stage in ('strategy','creative','humanize'):
+                field='slide_plan' if stage=='strategy' else 'slides'
+                spec=self.schemas[stage]['properties'][field]
+                spec['minItems']=spec['maxItems']=n
+                if field=='slides':
+                    spec['items']['properties']['index']['maximum']=n
+                self.brain[stage]=self.brain[stage].replace('lima slide',f'{n} slide').replace('index 1 sampai 5',f'index 1 sampai {n}')
+            if n==1:
+                self.brain['creative']=self.brain['creative'].replace('Slide terakhir khusus catatan redaksi internal, bukan pernyataan sumber.', 'Satu slide memuat inti berita dan atribusi. Catatan verifikasi cukup di caption.')
+            self.brain['creative']+=' Jangan mengulang atau mengarang fakta untuk memenuhi panjang draf.'
 
     def prepare(self, data):
         if not isinstance(data,dict) or set(data) != {'run','stage','profile'} or data['profile'] != self.profile:
@@ -56,7 +73,16 @@ class Stages:
         if not re.fullmatch('[0-9a-f]{32}',run) or stage not in STAGES:
             raise ValueError()
         now = time.monotonic()
-        if stage == 'news':
+        checkpoint = self.manifest.with_suffix('.resume') if self.radar and hasattr(self,'manifest') else None
+        if checkpoint and checkpoint.is_file() and not self.run:
+            saved = json.loads(checkpoint.read_bytes())
+            if (saved['profile']!=self.profile or self.article['run']!=run or saved['stage']!=stage
+                    or list(saved['prior'])!=list(STAGES)[:list(STAGES).index(stage)]
+                    or not self.manifest.with_suffix('.used').is_file()):
+                raise ValueError()
+            checkpoint.unlink()
+            self.run, self.started, self.prior = run, now, saved['prior']
+        elif stage == 'news':
             if now-self.started < 60 or (self.run and now-self.started < 480):
                 raise BlockingIOError()
             if self.radar:
@@ -72,7 +98,7 @@ class Stages:
         prior = {'creative':self.prior['creative']} if stage=='humanize' else self.prior
         extra = {'source':self.article['source']} if self.radar else {}
         return dict(**extra,policy=self.brain['policy'],role=STAGES[stage][0],task=self.brain[stage],
-                    schema=PATCH if stage=='humanize' else self.schemas[stage],
+                    schema=self.patch if stage=='humanize' else self.schemas[stage],
                     layout=self.layout['slides'],previous=prior)
 
     def finish(self, stage, out):
@@ -80,7 +106,7 @@ class Stages:
             raise ValueError()
         if stage=='humanize':
             if (set(out) != set(PATCH['required']) or type(out['index']) is not int
-                    or not 1<=out['index']<=5 or out['action'] not in ('KEEP','EDIT')
+                    or not 1<=out['index']<=self.count or out['action'] not in ('KEEP','EDIT')
                     or not isinstance(out['reason'],str) or not out['reason'].strip()
                     or len(out['reason'])>160 or not isinstance(out['body'],str)
                     or (out['action']=='KEEP') != (out['body']=='')):

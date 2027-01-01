@@ -29,6 +29,9 @@ Route::middleware(['auth', EnsureActive::class])->group(function () {
         Route::get('/pipeline','index');
         Route::get('/pipeline/berita/{id}','show')->whereNumber('id');
         Route::get('/pipeline/master/{id}','asset')->whereNumber('id');
+        Route::get('/pipeline/cover/{id}','cover')->whereNumber('id')->middleware('can:review-g4');
+        Route::get('/pipeline/photo/{id}/{slide}','photo')->whereNumber('id')->where('slide','[1-9]|1[0-9]|20')->middleware('can:review-g4');
+        Route::get('/pipeline/archive/{id}','archive')->whereNumber('id')->middleware(['can:review-g4','throttle:12,1,studio-zip']);
         Route::post('/pipeline/studio/{id}','studio')->whereNumber('id')->middleware(['can:review-g4','throttle:8,1,g4-studio']);
         Route::post('/pipeline/review/{id}','decide')->whereNumber('id')->middleware(['can:review-g4','throttle:15,1,g4-review']);
     });

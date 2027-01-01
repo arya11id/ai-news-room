@@ -36,9 +36,13 @@ final class RadarProfile
         }
         $source = ['id'=>1,'title'=>$item->title,'summary'=>$item->summary,
             'publisher'=>$host==='news.detik.com'?'detikNews':$host];
-        $evidence = RadarEvidence::find($item);
+        $local = RadarEvidence::find($item);
+        $web = app(WebEvidence::class)->find($item);
+        // Prefer curated official releases to news coverage.
+        $evidence = str_starts_with($local['url']??'', 'https://www.jakarta.go.id/') ? $local : ($web ?? $local);
         if ($evidence) $source['reference'] = $evidence['data'];
-        $manifest = json_encode(['run'=>$key,'candidate'=>$id,'source'=>$source,'reference_url'=>$evidence['url']??null],JSON_THROW_ON_ERROR);
+        $manifest = json_encode(['run'=>$key,'candidate'=>$id,'source'=>$source,'reference_url'=>$evidence['url']??null,'lookup'=>$evidence['method']??($local?'local':'unmatched'),
+            ...isset($entry['slide_count'])?['slide_count'=>$entry['slide_count']]:[]],JSON_THROW_ON_ERROR);
         $file = base_path('../g4-runtime/jobs/'.$key.'.json');
         if (!is_file($file)) {
             $tmp = tempnam(dirname($file),'draft');

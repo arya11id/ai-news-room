@@ -66,6 +66,8 @@ class HermesSimulation implements AgentRuntime
         $r = $this->client()->post($this->endpoint().'/stage',[
             'run'=>$this->run,'stage'=>$stage,'profile'=>$this->profile,
         ]);
+        if ($r->ok() && $r->json('error')==='groq_quota' && $r->json('stage')===$stage &&
+            $r->json('profile')===$this->profile) throw new RuntimeException('groq_quota');
         if (!$r->ok() || $r->json('model')!==self::MODEL || $r->json('stage')!==$stage ||
             $r->json('profile')!==$this->profile || !is_array($out=$r->json('output'))) {
             throw new RuntimeException('gateway_failed');

@@ -62,6 +62,7 @@ Schedule::call(function () {
     if (config('social.auto_publish')!==false) {
         return;
     }
+    if (\App\Domain\Pipeline\Pipeline::quotaWaiting()) return;
     $ids = \Illuminate\Support\Facades\DB::table('workflow_runs')
         ->where('workflow_type','editorial.g3')->where('status','ready_for_g4')->orderBy('id')->limit(3)->pluck('id');
     foreach ($ids as $id) {
@@ -83,5 +84,10 @@ Artisan::command('radar:categories', function () {
     return $count<0 ? 1 : 0;
 })->purpose('Classify one batch of RSS headlines');
 
+Schedule::job(new \App\Jobs\RecheckRadarEvidence,'default','redis')
+    ->name('newsroom-g4-evidence')->environments(['local'])->everyTenMinutes();
+
 Schedule::command('radar:categories')->environments(['local'])->everyMinute()
+    ->skip(fn () => \Illuminate\Support\Facades\DB::table('workflow_runs')
+        ->where('workflow_type','editorial.g3')->whereIn('status',['ready_for_g4','g4_processing'])->exists())
     ->withoutOverlapping(3)->runInBackground();

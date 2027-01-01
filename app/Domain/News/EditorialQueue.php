@@ -61,13 +61,14 @@ final class EditorialQueue
         });
     }
 
-    public function enqueue(int $id, ?int $actor): void
+    public function enqueue(int $id, ?int $actor,int $count=5): void
     {
-        DB::transaction(function () use ($id,$actor) {
+        abort_unless($count>=1 && $count<=20,422);
+        DB::transaction(function () use ($id,$actor,$count) {
             $run = $this->lock($id);
             abort_unless($run && (in_array($run->status,['selected','failed'],true)
                 || ($run->status === 'queued' && $run->updated_at < now()->subMinutes(5)->toDateTimeString())),409);
-            $attempt = $this->transition($id,'queued',[],$actor);
+            $attempt = $this->transition($id,'queued',['slide_count'=>$count],$actor);
             DB::afterCommit(function () use ($id,$attempt) {
                 try {
                     Bus::dispatch((new PrepareEditorialCandidate($id,$attempt))->onConnection('redis')->onQueue('default'));
@@ -90,7 +91,7 @@ final class EditorialQueue
             if ((int) (clone $events)->where('event_type','editorial.queued')->max('id') !== $attempt) {
                 return;
             }
-            $payload = json_decode($events->where('event_type','editorial.selected')->value('payload'),true,flags:JSON_THROW_ON_ERROR);
+            $payload = json_decode((clone $events)->where('event_type','editorial.selected')->value('payload'),true,flags:JSON_THROW_ON_ERROR);
             $ids = $payload['candidate_ids'];
             $topic = DB::table('topic_clusters')->where('id',$payload['topic_id'])->where('status','unreviewed')->exists();
             if ($failed || ! $topic || ! in_array($payload['lead_id'],$ids,true)
@@ -99,7 +100,9 @@ final class EditorialQueue
                 return;
             }
             // Handoff only. The G4 runner must claim a still-ready run before doing any work.
+            $queued=json_decode((clone $events)->where('id',$attempt)->value('payload'),true);
             $this->transition($id,'ready_for_g4',[
+                'slide_count'=>$queued['slide_count']??5,
                 'workflow_run_id'=>$id, 'topic_id'=>$payload['topic_id'], 'lead_id'=>$payload['lead_id'],
                 'candidate_ids'=>$ids, 'agent_role'=>'news-intelligence', 'schema'=>'news_analysis.v2',
                 'human_review_required'=>true,'auto_publish'=>false,

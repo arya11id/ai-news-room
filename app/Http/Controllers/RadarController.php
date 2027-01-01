@@ -74,7 +74,8 @@ final class RadarController
 
     public function enqueue(Request $request, EditorialQueue $queue, int $id)
     {
-        $queue->enqueue($id, $request->user()->id);
+        $request->validate(['slide_count'=>'sometimes|required|integer|between:1,20']);
+        $queue->enqueue($id, $request->user()->id,$request->integer('slide_count',5));
         return response()->json(['id'=>$id],202);
     }
 

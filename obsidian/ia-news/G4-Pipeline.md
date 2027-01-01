@@ -1,5 +1,14 @@
 # Pipeline G4 dan review manusia
 
+## 2026-12-31 · Pencarian web otomatis untuk fact-editorial
+
+Worker development mencari berita yang diantrekan ke G4 pada indeks publik Metro TV, IDN Times, Liputan6, Suara dan tvOne. Pencocokan lokal judul dan ringkasan memakai jendela 72 jam. Maksimal empat halaman untuk diperiksa dan satu pembanding untuk Hermes. Pemeriksaan memakai judul indeks dan metadata deskripsi halaman, bukan isi lengkap. Rilis terkurasi mendapat prioritas. Jika tidak cocok, bukti lokal dan mekanisme QA sebelumnya tetap berlaku. Manifest privat menyimpan asal pencarian dan tautan. Studio menampilkan tautan setelah review tersedia. Penerbit berbeda tidak menjamin independensi.
+
+Domain dan jalur HTTPS dibatasi, tanpa redirect, IP publik dipasang pada koneksi, TLS diverifikasi, ukuran maks 2 MiB per dokumen. Cache hasil parse 10 menit. Tidak ada API berbayar atau kredensial baru. Worker dimuat ulang saat kosong. Rollback melalui salinan privat web-evidence.PUJRticT dan muat ulang worker sesuai izin.
+
+Uji php -d zend.assertions=1 -d assert.exception=1 untuk tests/G4/web-evidence.php dan tests/G4/radar-evidence.php lulus. Berkas VPS cocok dengan proyek. Radar 551 workflow 66 menemukan Metro TV otomatis. Deskripsi cocok dengan pengambilan HTTPS kedua dan 12 istilah sama. News lulus, trend berhenti karena HTTP 429 Groq RPD 100/100. Fact-editorial, QA akhir dan tampilan Studio belum teruji untuk workflow ini. Belum ada proyek atau publikasi. Auto-publish OFF dan review manusia wajib. Setelah kuota tersedia, uji ulang kandidat yang sama dengan pemeriksaan kesegaran berita.
+
+
 ## 2026-12-31 · Verifikasi multisumber Radar #362
 
 Development memilih satu pembanding dari RSS satu topik berbeda sumber atau katalog rilis resmi terkurasi dalam 72 jam. Katalog awal berisi https://www.jakarta.go.id/siaran-pers/7356-SP-HMS-12-2026 dengan ringkasan manual. Tidak ada pencarian web otomatis. Jika tidak ada kecocokan, aturan satu sumber tetap berlaku. Domain berbeda tidak menjamin independensi. Hermes membandingkan fakta inti dan Laravel memeriksa fragmen kedua dokumen. Sumber dan URL pembanding disimpan pada manifest privat dan ditampilkan di Studio.
@@ -132,3 +141,77 @@ Tidak ada inferensi nyata. LocalHermes memerlukan gateway privat approved.sock, 
 ## Rollback
 
 Dengan persetujuan operasional, pulihkan routes/console.php dan routes/web.php lalu berkas lama dan manifest dari staging privat g4.kx2K7dIZ/backup. Pastikan tidak ada job G4 aktif sebelum melepas handler. Muat ulang worker sesuai persetujuan. Pertahankan tabel dan histori. Tidak ada perubahan firewall, DNS, layanan PostgreSQL atau Redis maupun rahasia aplikasi.
+
+## 2026-12-31 · Editorial Studio dan posisi foto
+
+Build development aktif. Sampul berlisensi dapat digeser dan diperbesar 100–300% dalam bingkai 2:1. Posisi disimpan dalam brand_snapshot revisi baru. Arsip ZIP dan sampul asli khusus reviewer. Master tetap lima JPEG 1080 × 1920. QA teks dan tinjauan manusia wajib. Auto-publish OFF.
+
+TypeScript, build, uji klik fixture empat viewport dan transaksi rollback #362 lulus. Respons AI disimulasikan. Belum menguji akun Cloudflare atau perangkat sentuh fisik. Laporan lengkap di docs/audit/2026-12-31-studio-ui.md. Untuk rollback gunakan salinan privat studio-crop.zOOULxi0. Pertahankan aset lama. Langkah berikutnya memeriksa pengalaman pada perangkat editor saat kuota Groq tersedia.
+
+## 2026-12-31 · Foto tiap slide
+
+Studio development menerima JPEG, PNG dan WebP hingga 12 MB per gambar. Browser menyiapkan JPEG hingga 1 MiB dan 2048 px. Server memeriksa izin media, memproses ulang di sandbox dan menyimpan foto privat dengan posisi tiap slide. Teks tetap menjalani QA dan tinjauan manusia. Auto-publish OFF. Lihat docs/audit/2026-12-31-studio-photos.md untuk uji empat viewport dan rollback pengujian #362. Belum menguji Groq nyata. Pertahankan berkas foto revisi lama karena revisi berikutnya dapat merujuknya. Salinan rollback privat photos.yX6H2wba.
+
+## 2026-12-31 · Template dan sorotan per slide
+
+R-37 dan R-31 PASS. Referensi pertama, ENERGY 2 / RHYTHM 2 / MOTION 1. Swatch membedakan dua bidang dan foto penuh. Limau memberi kontras sorotan. Lapisan gelap menjaga teks pada foto penuh terbaca.
+R-02, R-03, R-26, R-32, R-35, R-39 PASS untuk kontrol baru. Tombol native, status pilihan, label sorotan dan fokus. Chromium fixture 320, 390, 768, 1366 px. Pilihan tiga template, crop 2:1 dan 9:16, dua sorotan, payload lima slide, reset, unduh, usulan dan keputusan simulasi tanpa galat konsol. Bagian lainnya mengikuti audit Studio sebelumnya.
+Uji controller rollback #362 dengan QA simulasi, pilihan lima slide tersimpan, tanpa persetujuan, digest awal pulih. JPEG sandbox ketiga template 1080 × 1920 dengan piksel sorotan. TypeScript dan Vite lulus dengan peringatan ukuran JS 503,37 kB. Tidak menguji Groq nyata atau HP fisik. Auto-publish OFF. Human review wajib. Rollback privat templates.XEl8Zze5. Periksa hasil render tersimpan sebelum persetujuan.
+
+## 2026-12-31 · Susunan slide Studio
+
+Revisi menerima 1–20 slide. Draf AI awal tetap lima. Foto, posisi, sorotan, template, nomor dan ZIP mengikuti urutan. Batas unggahan baru 7 MB per simpan. Gateway dimuat ulang saat idle. Auto-publish OFF dan tinjauan manusia wajib.
+R-03, R-26, R-32, R-35, R-39 PASS dalam fixture Chromium 320, 390, 768, 1366 px tanpa galat konsol. Tambah setelah slide aktif, pindah dua arah, hapus dengan konfirmasi dan batal edit. Tombol native tepat di bawah thumbnail untuk mengatur urutan. Tata visual lainnya mengikuti audit Studio sebelumnya.
+Transaksi rollback #362 dengan simulasi QA lokal lulus untuk 5, 6, lalu 3 slide. ZIP enam gambar, foto, posisi, template, digest, status review dan penolakan revisi lama diperiksa. Uji batas tests/G4/studio_count.py menerima 1 dan 20, menolak 0 dan 21. TypeScript dan Vite lulus dengan peringatan ukuran JS 505,58 kB. Belum menguji Groq nyata atau HP fisik. Salinan rollback privat slide-order.1r1GoMIy. Revisi lebih dari lima memerlukan versi baru saat dibuka.
+
+### G4 — Jumlah slide draf Radar per berita
+
+Antrean Berita menerima 1–20 slide sebelum Antrekan ke G4, bawaan 5. Perbaikan filter event memisahkan selected dan queued. Target mengikuti ready_for_g4, profil Hermes, strategi, penulisan dan validasi. Review manusia wajib, auto-publish OFF.
+Uji VPS development lulus. Fixture tests/G4/draft-count.php dalam transaksi rollback menghasilkan 7 render dan needs_review, jumlah salah ditolak. tests/G4/draft_stages.py memeriksa bawaan, 1, 7, 20 dan input tidak valid. TypeScript dan Vite lulus dengan peringatan ukuran JS 506 kB. Chromium fixture 320/390/768/1366 memeriksa pilihan independen dan POST. Worker dimuat ulang saat kosong. Gateway dan worker aktif, health dan aset HTTP 200, /pipeline anonim 302.
+Tanpa migrasi, panggilan Groq nyata atau publikasi. Uji berikutnya dapat memeriksa batas token draf panjang. Untuk rollback, kosongkan antrean dan selesaikan revisi dengan target khusus dahulu, pulihkan berkas aplikasi, gateway dan manifest dari draft-count.KvW8ZQm0 lalu muat ulang kedua layanan saat idle.
+
+### Uji nyata Radar #644 — 7 slide
+
+Run 70 dan 71 terblokir. News-intelligence selesai sekali (Hermes 2454 masuk, 132 keluar, 9Router mencatat 454 masuk dan 132 keluar). Trend dan percobaan ulang news gagal tanpa metrik token. Groq Free Tier HTTP 429, 100/100 permintaan harian. Tidak ada render atau persetujuan. Publikasi otomatis mati.
+Subproses gateway mengenali 429 yang dibungkus 5xx untuk satu koneksi aktif dengan waktu galat yang sesuai. Enam uji lokal lulus, health 200, worker aktif. Belum diuji ulang melalui Groq. Rollback dari quota.mGwPHhmn/gateway.py. Antrekan ulang #644 dengan 7 slide setelah kuota cukup untuk seluruh tahap, cek token dan hasil di Studio sebelum review manusia.
+
+### Pemulihan kuota Groq dan token Hermes — 31 Desember 2026
+
+Worker Redis mengembalikan run yang terkena batas Groq ke ready_for_g4. Scheduler memeriksa setiap menit. Jeda bersama 5, 10, 20, 40, lalu 60 menit. Klasifikasi Radar menunggu G4. Hanya tahap yang gagal akibat batas kuota dicoba kembali. Profil, sumber, hasil agen dan kontrak diperiksa sebelum gateway memakai berkas pemulihan privat sekali pakai. QA tetap berlaku, persetujuan manusia wajib dan auto-publish OFF.
+Fixture transaksi rollback dengan gangguan trend dan humanize menghasilkan 7 render needs_review tanpa pengulangan tahap selesai. Uji Python memeriksa pemulihan sekali pakai, 6 kasus provider, pencocokan token, hasil ambigu dan sinyal keluar 75. Gateway HTTP 200 dan worker aktif. Uji langsung #644 run 70 melanjutkan trend, sempat gagal meneruskan sinyal kuota, lalu berhasil masuk jeda otomatis pada langkah 307 setelah perbaikan. News hanya sekali, run 71 tetap diblokir. Belum terbukti selesai lewat Groq nyata. Pantau run 70 setelah kuota pulih, jangan membuat run baru.
+9Router menambahkan 2000 ke prompt_tokens respons. Metrik baru memakai riwayat 9Router yang cocok unik menurut model, waktu dan jumlah token keluaran. Jika tidak pasti, metrik kosong. Koreksi 108 entri historis dengan kecocokan unik dan selisih tepat 2000. News #644 memakai 454 masukan dan 132 keluaran. Tanpa migrasi. Rollback privat resume.vuYfU8M3, tahan run tertunda sebelum memulihkan kode dan memuat ulang layanan saat idle. Pertahankan entri metrik baru jika memulihkan catatan lama.
+
+### 31 Desember 2026 — Radar #644 masuk Studio
+
+Run 70 mencapai needs_review melalui Redis, Hermes, dan Groq Free Tier. Run 71 tetap diblokir. Setiap tahap memiliki satu hasil selesai dan tidak ada pemanggilan ulang setelah berhasil. Token masuk/keluar pada tujuh panggilan sukses cocok dengan riwayat 9Router berdasarkan model dan waktu. News 454/132, trend 667/93, preflight 768/112, strategy 785/362, creative 1147/760, humanize 836/67, final QA 1653/117. Total 6310/1643 (7953). Percobaan ditolak tanpa metrik tidak dihitung.
+Controller Studio /pipeline/berita/70 mengembalikan 7 teks dan 7 master JPEG privat 1080 × 1920. Urutan dan SHA-256 lulus. Pemeriksaan langsung controller tanpa sesi browser pengguna. Studio hanya mencantumkan satu sumber. Editor perlu memeriksa atribusi dan relevansi waktu sebelum persetujuan. Auto-publish OFF, tanpa persetujuan atau publikasi.
+
+### 31 Desember 2026 — Pencarian ulang Fact Editorial
+
+#644 mulai 12.06 UTC, artikel Metro TV terbit 12.25 UTC. Metadata membahas lalu lintas. Pencarian baru membaca paragraf pembuka dan memeriksa irisan judul, isi, waktu serta domain pada indeks penerbit yang diizinkan. Scheduler Redis setiap 10 menit mengambil maksimal satu draf needs_review dalam 24 jam sejak mulai. Hasil kosong dicoba lagi setelah 30 menit. Jika ada pembanding tersimpan, proses berhenti. Tanpa perubahan manifest asli.
+Run 70 memakai Fact Editorial lewat Groq gratis. Percobaan tertunda kuota lalu menghasilkan klaim terlalu luas yang ditandai ditolak. Pemeriksaan angka dan intensitas diperketat. Uji ulang menghasilkan insufficient. Hasil itu dikaitkan manual ke artikel Metro TV yang sama setelah penambahan label. Studio menampilkan pembanding untuk pemeriksaan editor, tidak mengesahkan draf. Controller Inertia menunjukkan 2 sumber, revisi ID 21, 7 teks dan 7 JPEG dengan digest valid. Uji duplikat skip. Uji radar-evidence dan web-evidence lulus. Belum menguji lewat browser. Periksa intensitas, waktu, imbauan dan jumlah personel. Auto-publish OFF dan review manusia wajib.
+Rollback dari evidence.81ZER5ea, pulihkan controller, WebEvidence, RadarEvidence dan routes/console.php, tunggu antrean kosong dan muat ulang worker. Simpan riwayat pemeriksaan. Tidak ada migrasi.
+
+### 31 Desember 2026 — Pembanding lanjutan dan klaim Studio
+
+Setelah insufficient, job Redis mengecualikan domain penerbit yang telah diperiksa dan mencoba sumber lain lewat kurasi dan indeks publik. Maksimal 5 penerbit dalam 24 jam sejak run dimulai, berhenti setelah matched. Kuota tidak menghabiskan slot penerbit. Satu kecocokan tidak mengonfirmasi seluruh draf. Studio menampilkan kalimat isi slide dan caption tersimpan, dengan tautan bukti. Periksa judul, kalimat majemuk, perubahan redaksi dan catatan internal secara manual.
+Uji nyata #644 run 70. Akses ANTARA dari VPS timeout. Ringkasan kurasi dari https://jabar.antaranews.com/berita/727796/update-puncak-bogor-pukul-1710-wib-lalu-lintas-dua-arah-hujan-ringan ditambahkan setelah pemeriksaan manual. Uji indeks otomatis terpisah melewati Metro TV. Scheduler tertunda kuota lalu Fact Editorial memilih ANTARA, 1060 token masuk dan 287 keluar sesuai 9Router. Controller Studio menampilkan 3 penerbit, 1 kalimat terverifikasi (slide 2) dan 7 bagian belum terverifikasi, termasuk catatan internal dan caption. Revisi ID 21, 7 slide, needs_review. Auto-publish OFF. Cek intensitas hujan dan rincian slide 3–6 sebelum keputusan manusia.
+Tes claim-review, radar-evidence, web-evidence, TypeScript dan Chromium fixture 320/390/768/1366 lulus. Vite 507,21 kB dengan peringatan ukuran. Health dan aset 200. Rollback privat claims.F3Ge0un6, pulihkan berkas lama dan manifest build sebelum memuat ulang worker idle. Pertahankan riwayat pembanding.
+
+### Pemeriksaan per kalimat — uji VPS 31 Desember 2026 UTC
+
+Scheduler Redis tidak lagi mengecualikan berita yang memiliki satu hasil matched. Fact Editorial membandingkan paling banyak delapan kalimat isi slide dan caption tersimpan per panggilan, memprioritaskan yang paling sedikit diperiksa. Riwayat memakai hash kalimat dan penerbit, dengan validasi revisi sebelum penyimpanan. Hasil lama tetap dipakai. Jendela 24 jam sejak awal run dan batas lima penerbit per berita tetap berlaku. Jika tidak ada kandidat baru, tunggu 30 menit. Setiap kalimat majemuk harus didukung seluruhnya. Judul dan klaim yang tidak aman dikirim ke model tetap memerlukan tinjauan editor.
+Run 70, #644, revisi ID 21 tetap needs_review, tujuh slide. Hanya slide 2 didukung ANTARA. Tujuh bagian lain (termasuk catatan redaksi dan caption) diperiksa masing-masing terhadap CNN Indonesia, Metro TV dan ANTARA. Hasil 21 pasangan insufficient. Hermes dan 9Router cocok pada tiga panggilan dengan 912/233, 904/727, 921/178 token masuk/keluar. Job Redis berikutnya unmatched tanpa duplikasi. Tidak ada persetujuan atau publikasi, auto-publish OFF.
+Uji regresi claim-continuation, radar-evidence, web-evidence, TypeScript dan Chromium fixture empat ukuran lulus. Controller Inertia dikonfirmasi langsung, tanpa sesi browser editor. Build JS 507,46 kB dengan peringatan ukuran. Health dan aset HTTP 200. Rollback privat perclaim.6NPdK4Yg, pulihkan kode dan manifest bersama saat idle sebelum memuat ulang worker, pertahankan riwayat event. Tinjau bukti manual bila waktu pencarian habis.
+
+### Revisi otomatis Content Creative — 31 Desember 2026 UTC
+
+Job Redis ReviseRadarDraft mengikuti pencarian pembanding pada draf Radar dalam 24 jam pertama. Hanya revisi AI awal, belum diedit dan belum diputus manusia. Agen memilih urutan, judul kutipan dan fakta caption dari kalimat yang didukung tanpa konflik. Kalimat tak didukung, tagar lama dan pengulangan untuk memenuhi target awal dihapus. Bila tidak ada bukti, draf tetap ditahan. Studio memvalidasi digest, atribusi, QA dan render privat. Persetujuan atau suntingan yang terjadi selama proses membatalkan penyimpanan otomatis. Revisi baru tetap perlu review manusia, auto-publish OFF.
+Uji #644 run 70. Revisi 1 ID 21 tetap utuh, digest cocok dan tujuh master tersimpan. Revisi 2 ID 22 memuat satu JPEG 1080 × 1920 dan caption tentang 120 personel di lima titik rawan. Bukti ANTARA, QA PASS, needs_review, tanpa persetujuan. Judul cadangan Laporan detikNews dan kapitalisasi awal isi perlu ditinjau. Uji ulang revisi 2 menghasilkan skip. Content Creative 503/350 dan Fact Editorial 679/131 token sesuai 9Router. Dua penolakan kuota saat QA tidak mengulang tahap kreatif. Tes PHP creative-revision, claim-continuation, radar-evidence dan web-evidence lulus. Controller Studio diuji tanpa browser pengguna.
+Rollback aplikasi melalui cadangan privat creative.90WRoUbY saat antrean kosong. Pulihkan berkas lama, muat ulang worker dan pertahankan riwayat revisi serta bukti. Tanpa migrasi atau publikasi.
+
+### 1 Januari 2027 — Judul dan kapitalisasi berbasis bukti
+
+Content Creative memilih judul dari pilihan yang diturunkan dari fakta didukung sumber. Sistem mempertahankan negasi, satuan, kata penghubung dan nama dengan kapitalisasi khusus. Jika tidak ada pilihan aman dalam 60 karakter, gunakan atribusi. Penjadwalan tetap terbatas pada draf AI awal. Uji khusus #644 memakai mode eksplisit untuk memperbaiki revisi AI kedua tanpa suntingan atau keputusan manusia.
+Run 70 revisi 3 ID 23 berjudul “Polisi Menyiagakan 120 Personel di Puncak Bogor”. Satu klaim didukung ANTARA. Content Creative 549/68 token, QA 690/87 token, PASS. Setelah kuota pulih hanya QA diulang. Controller Studio dan aset privat JPEG 1080 × 1920 teruji langsung, tanpa login browser. Digest revisi 1 dan 2 cocok. Needs_review, nol persetujuan, auto-publish OFF. Tinjauan manusia wajib termasuk relevansi waktu laporan malam Tahun Baru.
+Tes creative-revision, claim-continuation, radar-evidence dan web-evidence lulus. Rollback kode dari headline.o9L3YuxV saat worker idle. Pertahankan revisi, bukti dan master privat. Tidak ada migrasi.

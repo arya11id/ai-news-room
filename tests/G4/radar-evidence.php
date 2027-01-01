@@ -25,4 +25,11 @@ foreach (['supported','conflict','insufficient','missing','invented'] as $mode) 
     RadarEvidence::compare($source,$out);
     assert($out['verdict']===($mode==='supported'?'PASS':'REVISE'));
 }
+foreach (['Hujan di Puncak'=>'PASS','Hujan deras di Puncak'=>'REVISE','120 personel di Puncak'=>'REVISE'] as $claim=>$expected) {
+    $docs=['title'=>'Hujan deras di Puncak','summary'=>'120 personel','reference'=>['title'=>'Hujan di Puncak','summary'=>'Hujan di Bogor']];
+    $out=['verdict'=>'PASS','risk_flags'=>[],'claims'=>[['claim'=>$claim]],
+        'comparison'=>['relation'=>'supported','lead'=>$docs['title'],'reference'=>$docs['reference']['title']]];
+    RadarEvidence::compare($docs,$out);
+    assert($out['verdict']===$expected);
+}
 echo "OK\n";
