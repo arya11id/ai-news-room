@@ -23,6 +23,26 @@ final class VerifiedHeadline
         return implode(' ',$words);
     }
 
+    public static function alternatives(object $slide,array $checks,string $summary,string $publisher): array
+    {
+        $rows=ClaimReview::rows([$slide],'',$checks,$summary,$publisher);
+        $options=[];
+        foreach ($rows as $row) {
+            if ($row['location']!=='Slide '.$slide->index || !$row['evidence'] || !empty($row['conflicts'])) continue;
+            $titles=self::choices($row['text'],$publisher);
+            if ($publisher!=='' && count($titles)<3 && !preg_match('/^Menurut\b/iu',$row['text'])) {
+                $attributed='Menurut '.$publisher.', '.rtrim($row['text'],'.');
+                if (mb_strlen($attributed)<=70) $titles[]=$attributed;
+            }
+            foreach ($titles as $title) {
+                $key=mb_strtolower(trim($title));
+                if ($title==='Laporan '.$publisher || $key===mb_strtolower(trim($slide->title))) continue;
+                $options[$key]=$title;
+            }
+        }
+        return array_slice(array_values($options),0,5);
+    }
+
     public static function choices(string $fact,string $publisher): array
     {
         $text=rtrim(trim($fact),'.');
@@ -46,6 +66,7 @@ final class VerifiedHeadline
                     preg_match('/\bdi ((?:\d+|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh) titik(?: rawan)?) di kawasan /u',$text,$sites)) {
                     $add($unit[1].' di '.$sites[1].' '.$m[2]);
                 }
+                $add('Di '.$m[2].', '.$m[1]);
             }
             $prefix=preg_split('/\s+(?:untuk|menjelang|ketika|dalam rangka|pada pukul|pada hari|selama|berdasarkan)\s+/iu',$text,2)[0];
             if (count(explode(' ',$prefix))>=3 && !preg_match('/\d$/u',$prefix)) $add($prefix);

@@ -17,7 +17,8 @@ final class AgentMonitor
         'publishing'=>'Publikasi setelah persetujuan manusia · G5',
         'performance-learning'=>'Evaluasi performa konten · G6',
     ];
-    private const ERRORS = ['ok'=>'Respons JSON', 'runtime'=>'Gangguan runtime', 'limit'=>'Batas Groq', 'invalid'=>'Respons tidak valid', 'provider'=>'Permintaan ditolak penyedia'];
+    private const ERRORS = ['ok'=>'Respons JSON', 'runtime'=>'Gangguan runtime', 'limit'=>'Penyedia terbatas', 'invalid'=>'Respons tidak valid', 'provider'=>'Permintaan ditolak penyedia'];
+    private const PROVIDERS = ['groq'=>'Groq','gemini'=>'Gemini','openrouter'=>'OpenRouter Free'];
 
     public static function path(): string
     {
@@ -52,7 +53,7 @@ final class AgentMonitor
             if (!is_file($file)) continue;
             foreach (array_reverse(file($file, FILE_IGNORE_NEW_LINES) ?: []) as $line) {
                 $row = json_decode($line,true,3);
-                if (!is_array($row) || !array_is_list($row) || count($row)!==7) continue;
+                if (!is_array($row) || !array_is_list($row) || !in_array(count($row),[7,8],true)) continue;
                 [$code,$time,$status,$in,$out,$ms,$count] = $row;
                 if (!is_string($code) || !isset($agents[$code]) || !is_string($status) ||
                     !isset(self::ERRORS[$status]) || !is_int($time) || !is_int($ms) || !is_int($count)) continue;
@@ -67,7 +68,9 @@ final class AgentMonitor
                     $tokens = $in+$out;
                 }
                 if (count($a['events'])<10) {
-                    $a['events'][] = compact('time','ms','count','tokens') + ['result'=>self::ERRORS[$status],'ok'=>$status==='ok'];
+                    $provider=$row[7]??null;
+                    $label=is_string($provider) && isset(self::PROVIDERS[$provider]) ? self::PROVIDERS[$provider].' · ' : '';
+                    $a['events'][] = compact('time','ms','count','tokens') + ['result'=>$label.self::ERRORS[$status],'ok'=>$status==='ok'];
                 }
                 unset($a);
             }

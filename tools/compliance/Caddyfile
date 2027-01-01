@@ -8,7 +8,19 @@ http://:18947 {
     @unknown not host 127.0.0.1 newsroom.guardianofnight.my.id
     respond @unknown 421
 
-    root * dist/compliance
-    try_files {path} {path}.html
-    file_server
+    header X-Content-Type-Options nosniff
+    @delivery {
+        method GET HEAD
+        path_regexp delivery ^/ig-delivery/([0-9]{10}-[0-9a-f]{64}\.jpg)$
+    }
+    handle @delivery {
+        root * delivery
+        rewrite * /image.php?f={re.delivery.1}
+        php_server
+    }
+    handle {
+        root * dist/compliance
+        try_files {path} {path}.html
+        file_server
+    }
 }

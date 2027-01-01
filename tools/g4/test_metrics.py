@@ -18,6 +18,8 @@ class MetricsTest(unittest.TestCase):
             first, second = map(json.loads, log.read_text().splitlines())
             self.assertEqual(first[2:5], ['ok', 10, 3])
             self.assertEqual(second[2:5], ['limit', None, None])
+            record('fact-editorial', 0, 'ok', None, 1, 'openrouter/openrouter/free')
+            self.assertEqual(json.loads(log.read_text().splitlines()[-1])[7], 'openrouter')
 
 
 if __name__ == '__main__':

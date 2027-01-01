@@ -13,7 +13,7 @@ with tempfile.TemporaryDirectory() as directory:
     jobs.mkdir(parents=True)
     job = 'a' * 32
     for n in (None, 1, 7, 20, 0, 21, True):
-        manifest = {'run': job,'source':{}}
+        manifest = {'run': job,'source':{'reference':{'summary':'Fixture'}}}
         if n is not None:
             manifest['slide_count'] = n
         (jobs / (job + '.json')).write_text(json.dumps(manifest))
@@ -29,9 +29,13 @@ with tempfile.TemporaryDirectory() as directory:
             state.prepare(data)
             state.finish('news',dict(shortlist=[1]))
             checkpoint = jobs / (job+'.resume')
-            checkpoint.write_text(json.dumps(dict(profile=state.profile,stage='trend',prior=state.prior)))
+            checkpoint.write_text(json.dumps(dict(profile=state.profile,stage='trend',prior=state.prior,rotation=2)))
             restarted = Stages(True, job)
             request = restarted.prepare(dict(data,stage='trend'))
+            assert request['rotation']==2
+            assert 'reference' not in request['source'] and 'reference' in restarted.article['source']
+            assert request['schema']['properties']['coverage']=={'const':'unavailable'}
+            assert request['schema']['properties']['source_signals']['maxItems']==0
             assert request['previous']=={'news':{'shortlist':[1]}} and not checkpoint.exists()
             try:
                 Stages(True, job).prepare(dict(data,stage='trend'))

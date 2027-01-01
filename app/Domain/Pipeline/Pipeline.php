@@ -7,6 +7,8 @@ use Illuminate\Support\Facades\DB;
 
 final class Pipeline
 {
+    public const RETRIES = 2;
+    public const TEMPORARY = ['groq_quota','invalid_response','gateway_failed','invalid_validate','invalid_schema','invalid_slides','trend_provenance','unknown_hook'];
     public const STAGES = [
         'news'=>['news-intelligence','news_analysis.v2'],
         'trend'=>['trend-research','trend_brief.v1'],
@@ -31,7 +33,7 @@ final class Pipeline
         $payload=DB::table('workflow_events')->where('workflow_run_id',$id)
             ->where('event_type','pipeline.ready_for_g4')->latest('id')->value('payload');
         $saved=json_decode($payload??'{}',true,flags:JSON_THROW_ON_ERROR);
-        return ($saved['reason']??null)==='groq_quota' ? $saved : null;
+        return in_array($saved['reason']??null,[...self::TEMPORARY,'manual_retry'],true) ? $saved : null;
     }
 
     public function execute(int $id): void
@@ -58,7 +60,7 @@ final class Pipeline
             try {
                 $this->process($run);
             } catch (\Throwable $e) {
-                $safe = ['facts_changed','unknown_evidence','invalid_validate','invalid_slides','trend_provenance','qa_blocked','qa_revise','missing_candidate','missing_assets'];
+                $safe = [...self::TEMPORARY,'facts_changed','unknown_evidence','qa_blocked','qa_revise','missing_candidate','missing_assets','checkpoint_mismatch','gateway_denied'];
                 self::transition($id,'g4_blocked',['reason'=>in_array($e->getMessage(),$safe,true)?$e->getMessage():'stage_failed']);
             }
         } finally {
@@ -85,7 +87,10 @@ final class Pipeline
             $ctx = ['untrusted_rss'=>$items,'lead_id'=>$data['lead_id'],'topic_id'=>$data['topic_id'],'previous'=>$previous];
             if ($restoring) {
                 $saved=DB::table('agent_runs')->where('workflow_run_id',$run->id)->where('stage',$stage)->latest('id')->first();
-                if (!$saved || $saved->model_id!==$this->runtime->version() || $saved->schema_version!==$schema ||
+                $compatible=$saved && ($this->runtime instanceof HermesSimulation
+                    ? $this->runtime->acceptsStageVersion((string)$saved->model_id)
+                    : $saved->model_id===$this->runtime->version());
+                if (!$compatible || $saved->schema_version!==$schema ||
                     $saved->news_candidate_id!==$data['lead_id'] || $saved->agent_definition_id!==$def->id) {
                     throw new \RuntimeException('checkpoint_mismatch');
                 }
@@ -101,7 +106,7 @@ final class Pipeline
                     continue;
                 }
                 if ($saved->status!=='failed' || $saved->id!==$checkpoint['step']) throw new \RuntimeException('checkpoint_mismatch');
-                if ($this->runtime instanceof RadarHermes) $this->runtime->resume($stage,$previous,$ctx);
+                if ($this->runtime instanceof RadarHermes) $this->runtime->resume($stage,$previous,$ctx,$checkpoint['attempt']);
                 $restoring=false;
             }
             $hash = hash('sha256',json_encode([$run->correlation_id,$stage,$ctx,$def->skill_manifest,$this->runtime->version()],JSON_THROW_ON_ERROR));
@@ -113,6 +118,7 @@ final class Pipeline
                 'model_id'=>$this->runtime->version(),'schema_version'=>$schema,'started_at'=>now(),
                 'input_payload'=>json_encode(['candidate_ids'=>$ids,'input_hash'=>$hash]),'created_at'=>now(),'updated_at'=>now(),
             ]);
+            $output=null;
             try {
                 $output = $this->runtime->generate($role,$stage,$schema,$ctx);
                 $envelope = ['id'=>'stage-'.$step,'correlation_id'=>$run->correlation_id,'event_time'=>now()->toISOString(),
@@ -124,6 +130,7 @@ final class Pipeline
                     $gate = 'BLOCK';
                 }
                 DB::table('agent_runs')->where('id',$step)->update([
+                    'model_id'=>$this->runtime instanceof HermesSimulation ? $this->runtime->stageVersion() : $this->runtime->version(),
                     'status'=>$gate==='PASS'?'completed':'blocked','output_payload'=>json_encode($envelope,JSON_THROW_ON_ERROR),
                     'cost_usd'=>0,'finished_at'=>now(),'updated_at'=>now(),'latency_ms'=>(int)((hrtime(true)-$start)/1e6),
                 ]);
@@ -132,19 +139,28 @@ final class Pipeline
                 }
                 $previous[$stage]=$output;
             } catch (\Throwable $e) {
-                if ($e->getMessage()==='groq_quota') {
+                $reason=$e instanceof \Illuminate\Http\Client\ConnectionException ? 'gateway_failed' : $e->getMessage();
+                if (in_array($reason,self::TEMPORARY,true) && empty($output['risk_flags'])
+                    && ($output['verdict']??'PASS')==='PASS') {
                     $attempt=($stage===($checkpoint['stage']??null) ? $checkpoint['attempt'] : 0)+1;
-                    $retry=time()+min(3600,300*(2**min(4,$attempt-1)));
-                    DB::transaction(function () use ($run,$step,$stage,$attempt,$retry) {
+                    $retry=time()+($reason==='groq_quota'?300:90)*min(2,$attempt);
+                    DB::transaction(function () use ($run,$step,$stage,$attempt,$retry,$reason) {
                         DB::table('agent_runs')->where('id',$step)->where('status','running')
-                            ->update(['status'=>'failed','error_code'=>'groq_quota','finished_at'=>now(),'updated_at'=>now()]);
-                        self::transition($run->id,'ready_for_g4',['reason'=>'groq_quota','stage'=>$stage,
+                            ->update(['status'=>'failed','error_code'=>$reason,'finished_at'=>now(),'updated_at'=>now()]);
+                        if ($attempt>self::RETRIES) {
+                            self::transition($run->id,'g4_blocked',['reason'=>$reason,'stage'=>$stage,'step'=>$step]);
+                            return;
+                        }
+                        self::transition($run->id,'ready_for_g4',['reason'=>$reason,'stage'=>$stage,
                             'step'=>$step,'attempt'=>$attempt,'retry_at'=>$retry]);
                     });
                     return;
                 }
                 DB::table('agent_runs')->where('id',$step)->where('status','running')
                     ->update(['status'=>'failed','error_code'=>'validation_or_runtime','finished_at'=>now(),'updated_at'=>now()]);
+                if ((!empty($output['risk_flags']) || ($output['verdict']??'PASS')!=='PASS') && $reason!=='qa_revise') {
+                    throw new \RuntimeException('qa_blocked');
+                }
                 throw $e;
             }
         }

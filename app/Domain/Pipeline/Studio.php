@@ -33,8 +33,17 @@ final class Studio
         ]])->timeout(45)->post($runtime->endpoint().'/studio',[
             'profile'=>$runtime->profile,'stage'=>$stage,'copy'=>$copy,
         ]);
+        if ($response->ok() && $response->json('stage')===$stage && $response->json('profile')===$runtime->profile
+            && $response->json('error')==='groq_quota') {
+            if (app()->runningInConsole()) throw new \RuntimeException('groq_quota');
+            throw ValidationException::withMessages(['studio'=>'Penyedia AI gratis sedang terbatas. Coba lagi beberapa menit lagi.']);
+        }
+        if ($response->ok() && $response->json('stage')===$stage && $response->json('profile')===$runtime->profile
+            && $response->json('error')==='incomplete') {
+            throw ValidationException::withMessages(['studio'=>'Jawaban AI tidak lengkap. Revisi tersimpan tetap utuh. Coba lagi.']);
+        }
         if (!$response->ok() || $response->json('stage')!==$stage ||
-            $response->json('profile')!==$runtime->profile || $response->json('model')!==RadarHermes::MODEL ||
+            $response->json('profile')!==$runtime->profile || !in_array($response->json('model'),RadarHermes::MODELS,true) ||
             !is_array($output=$response->json('output'))) {
             if (app()->runningInConsole() && in_array($response->status(),[429,502,503,504],true)) {
                 throw new \RuntimeException('studio_unavailable');

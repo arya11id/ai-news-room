@@ -52,7 +52,9 @@ if (process.argv[2]==='validate') {
 else if (['cover','editorial'].includes(process.argv[2])) {
     const {createCanvas,loadImage} = require(deps+'@napi-rs/canvas')
     const cover = process.argv[2]==='cover'
-    const canvas = createCanvas(1080,cover?780:1920)
+    const feed=!cover && input.profile==='instagram_feed'
+    const pageHeight=feed?1350:1920
+    const canvas = createCanvas(1080,cover?780:pageHeight)
     const c=canvas.getContext('2d')
     const total=input.total??5
     const number=n=>String(n).padStart(2,'0')
@@ -82,8 +84,9 @@ else if (['cover','editorial'].includes(process.argv[2])) {
         if(cover && input.upload){
             const img=await loadImage(Buffer.from(input.upload,'base64'))
             if(img.width!==input.width||img.height!==input.height)throw Error('invalid photo')
-            const clean=createCanvas(img.width,img.height)
-            clean.getContext('2d').drawImage(img,0,0)
+            const scale=Math.min(1,2048/Math.max(img.width,img.height))
+            const clean=createCanvas(Math.round(img.width*scale),Math.round(img.height*scale))
+            clean.getContext('2d').drawImage(img,0,0,clean.width,clean.height)
             process.stdout.write(clean.toBuffer('image/jpeg',94))
             return
         }else if(cover && input.neutral){
@@ -107,31 +110,36 @@ else if (['cover','editorial'].includes(process.argv[2])) {
             for(const [x,y] of [[320,372],[372,320],[437,320],[489,372]])disk(x,y,26,ink)
             disk(405,405,55,ink);disk(364,432,35,ink);disk(446,432,35,ink)
             rect(696,266,67,37,12,coral)
-        }else if(input.style){
-            const {template,highlight}=input.style
+        }else if(input.style||feed){
+            const {template,highlight}=input.style||{template:'radar'}
             const full=template==='full'
             const photo=input.photo||input.cover
-            if(!['blue','black','full'].includes(template)||(!photo&&full)||input.brand!=='AI NEWSROOM')throw Error('layout')
-            const lime='#deff39'
-            rect(0,0,1080,1920,0,template==='blue'?'#214bea':'#101114')
+            const radar=feed&&template==='radar'
+            if((!radar&&!['blue','black','full'].includes(template))||(!photo&&full)||input.brand!=='AI NEWSROOM')throw Error('layout')
+            const lime=radar?mint:'#deff39'
+            rect(0,0,1080,pageHeight,0,radar?ink:template==='blue'?'#214bea':'#101114')
             if(photo){
                 const img=await loadImage(Buffer.from(photo,'base64'))
                 const {x,y,zoom}=input.position||input.crop||{x:500,y:500,zoom:100}
                 if(![x,y,zoom].every(Number.isInteger)||Math.min(x,y)<0||Math.max(x,y)>1000||zoom<100||zoom>300)throw Error('crop')
-                const height=full?1920:540
+                const height=full?pageHeight:540
                 const w=Math.min(img.width,img.height*1080/height)*100/zoom,h=w*height/1080
                 c.drawImage(img,(img.width-w)*x/1000,(img.height-h)*y/1000,w,h,0,0,1080,height)
                 if(full){
-                    const shade=c.createLinearGradient(0,300,0,1920)
+                    const shade=c.createLinearGradient(0,300,0,pageHeight)
                     shade.addColorStop(0,'rgba(0,0,0,0)')
                     shade.addColorStop(.28,'rgba(0,0,0,.78)')
                     shade.addColorStop(1,'rgba(0,0,0,.94)')
-                    c.fillStyle=shade;c.fillRect(0,300,1080,1620)
+                    c.fillStyle=shade;c.fillRect(0,300,1080,pageHeight-300)
                 }else rect(0,540,1080,10,0,lime)
             }
             rect(66,64,350,72,10,'#0a0b10')
             rect(88,90,20,20,5,lime)
             text(input.brand,124,112,31,'white')
+            if(feed&&!photo){
+                text(number(input.index),68,338,168,lime)
+                for(let j=0;j<total;j++)rect(72+j*948/total,384,930/total,9,3,j<input.index?(radar?coral:lime):'#ffffff50')
+            }
             const terms=(highlight||'').split(',').map(t=>t.trim().toLowerCase()).filter(Boolean)
             function lines(value,size,bold){
                 c.font=(bold?'bold ':'')+size+'px DejaVu Sans'
@@ -159,8 +167,9 @@ else if (['cover','editorial'].includes(process.argv[2])) {
                 const title=lines(input.title,size,true),body=lines(input.body,bodySize,false)
                 if(!title||!body)continue
                 const height=title.length*size*1.16+body.length*bodySize*1.34+44
-                const start=full?1740-height:photo?640:460
-                if(start<(full?760:0)||start+height>1740)continue
+                const bottom=feed?1206:1740
+                const start=full?bottom-height:photo?(feed?590:640):460
+                if(start<(full?(feed?575:760):0)||start+height>bottom)continue
                 let y=start
                 for(const [rows,font,bold] of [[title,size,true],[body,bodySize,false]]){
                     for(const row of rows){
@@ -172,9 +181,9 @@ else if (['cover','editorial'].includes(process.argv[2])) {
                 fit=true;break
             }
             if(!fit)throw Error('overflow')
-            rect(72,1780,936,2,0,'#bcc7dd')
-            text('DRAF REDAKSI',72,1850,30,'white')
-            text(number(input.index)+' / '+number(total),870,1850,30,lime)
+            rect(72,pageHeight-(feed?110:140),936,2,0,'#bcc7dd')
+            text(feed?'RADAR BERITA':'DRAF REDAKSI',72,pageHeight-(feed?48:70),30,'white')
+            text(number(input.index)+' / '+number(total),870,pageHeight-(feed?48:70),30,lime)
         }else{
             const i=input.index
             if(!Number.isInteger(i)||i<1||i>total||total>20||input.brand!=='AI NEWSROOM') throw Error('invalid')

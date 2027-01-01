@@ -21,11 +21,17 @@ try {
     $queue->finish($id,DB::table('workflow_events')->where('workflow_run_id',$id)->max('id'));
     $runtime=new class implements AgentRuntime {
         public array $calls=[];
+        public string $scenario='normal';
         public function available():bool{return true;}
         public function version():string{return 'fixture';}
         public function generate(string $role,string $stage,string $schema,array $context):array {
             $this->calls[]=$stage;
-            if (in_array($stage,['trend','humanize'],true) && array_count_values($this->calls)[$stage]===1) throw new RuntimeException('groq_quota');
+            if ($this->scenario==='exhaust') throw new RuntimeException('invalid_response');
+            if ($this->scenario==='normal' && $stage==='strategy' && array_count_values($this->calls)[$stage]<=2) throw new RuntimeException('invalid_response');
+            if ($this->scenario==='revise' && $stage==='preflight') {
+                return ['verdict'=>'REVISE','claims'=>[['claim'=>'12 rak buku','evidence_id'=>$context['lead_id']]],'risk_flags'=>[]];
+            }
+            if ($this->scenario==='normal' && in_array($stage,['trend','humanize'],true) && array_count_values($this->calls)[$stage]===1) throw new RuntimeException('groq_quota');
             $slides=array_map(fn($i)=>['index'=>$i,'title'=>'Buku','body'=>'12 rak buku.'],range(1,7));
             $copy=['slides'=>$slides,'caption'=>'Uji','hashtags'=>['#Buku']];
             $hook=fn($text)=>['text'=>$text,'score'=>null,'score_method'=>'not_available'];
@@ -40,9 +46,10 @@ try {
             };
         }
     };
-    foreach (['trend','humanize'] as $paused) {
+    require __DIR__.'/queue-recovery.php';
+    foreach (['trend','strategy','strategy','humanize'] as $paused) {
         (new Pipeline($runtime))->execute($id);
-        $assert(Pipeline::quotaWaiting() && Pipeline::checkpoint($id)['stage']===$paused);
+        $assert(($paused==='strategy'||Pipeline::quotaWaiting()) && Pipeline::checkpoint($id)['stage']===$paused);
         $assert(DB::table('workflow_runs')->find($id)->status==='ready_for_g4');
         (new Pipeline($runtime))->execute($id);
         $saved=Pipeline::checkpoint($id);
@@ -50,7 +57,7 @@ try {
         Pipeline::transition($id,'ready_for_g4',$saved);
     }
     (new Pipeline($runtime))->execute($id);
-    $assert($runtime->calls===['news','trend','trend','preflight','strategy','creative','humanize','humanize','final_qa']);
+    $assert($runtime->calls===['news','trend','trend','preflight','strategy','strategy','strategy','creative','humanize','humanize','final_qa']);
     echo DB::table('agent_runs')->where('workflow_run_id',$id)->pluck('status','stage');
     echo json_decode(DB::table('workflow_events')->where('workflow_run_id',$id)->latest('id')->value('payload'),true)['reason']??'';
     $assert(DB::table('workflow_runs')->find($id)->status==='needs_review');

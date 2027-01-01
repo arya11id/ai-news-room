@@ -36,10 +36,14 @@ final class RadarProfile
         }
         $source = ['id'=>1,'title'=>$item->title,'summary'=>$item->summary,
             'publisher'=>$host==='news.detik.com'?'detikNews':$host];
-        $local = RadarEvidence::find($item);
-        $web = app(WebEvidence::class)->find($item);
+        $excluded=QueueRecovery::excludedPublishers($item);
+        $local = RadarEvidence::find($item,$excluded);
+        $web = app(WebEvidence::class)->find($item,$excluded);
         // Prefer curated official releases to news coverage.
         $evidence = str_starts_with($local['url']??'', 'https://www.jakarta.go.id/') ? $local : ($web ?? $local);
+        if ($excluded && (!$evidence || in_array(WebEvidence::publisher($evidence['url']),$excluded,true))) {
+            throw new RuntimeException('evidence_missing');
+        }
         if ($evidence) $source['reference'] = $evidence['data'];
         $manifest = json_encode(['run'=>$key,'candidate'=>$id,'source'=>$source,'reference_url'=>$evidence['url']??null,'lookup'=>$evidence['method']??($local?'local':'unmatched'),
             ...isset($entry['slide_count'])?['slide_count'=>$entry['slide_count']]:[]],JSON_THROW_ON_ERROR);

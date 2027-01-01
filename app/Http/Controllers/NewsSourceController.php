@@ -20,7 +20,9 @@ final class NewsSourceController
             'id','name','feed_url','language','feed_format','is_enabled','health_status','last_checked_at',
         ]);
 
-        return $request->is('api/*') ? response()->json($sources) : Inertia::render('NewsSources', compact('sources'));
+        return $request->is('api/*') ? response()->json($sources) : Inertia::render('NewsSources', [
+            'sources'=>$sources,'rssMinutes'=>\App\Domain\News\WorkMode::rss(),
+        ]);
     }
 
     public function test(Request $request)

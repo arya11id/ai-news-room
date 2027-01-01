@@ -397,3 +397,54 @@ Rollback aplikasi melalui cadangan privat creative.90WRoUbY saat antrean kosong.
 Content Creative memilih judul dari pilihan yang diturunkan dari fakta didukung sumber. Sistem mempertahankan negasi, satuan, kata penghubung dan nama dengan kapitalisasi khusus. Jika tidak ada pilihan aman dalam 60 karakter, gunakan atribusi. Penjadwalan tetap terbatas pada draf AI awal. Uji khusus #644 memakai mode eksplisit untuk memperbaiki revisi AI kedua tanpa suntingan atau keputusan manusia.
 Run 70 revisi 3 ID 23 berjudul “Polisi Menyiagakan 120 Personel di Puncak Bogor”. Satu klaim didukung ANTARA. Content Creative 549/68 token, QA 690/87 token, PASS. Setelah kuota pulih hanya QA diulang. Controller Studio dan aset privat JPEG 1080 × 1920 teruji langsung, tanpa login browser. Digest revisi 1 dan 2 cocok. Needs_review, nol persetujuan, auto-publish OFF. Tinjauan manusia wajib termasuk relevansi waktu laporan malam Tahun Baru.
 Tes creative-revision, claim-continuation, radar-evidence dan web-evidence lulus. Rollback kode dari headline.o9L3YuxV saat worker idle. Pertahankan revisi, bukti dan master privat. Tidak ada migrasi.
+
+### 1 Januari 2027 — Alternatif judul di Studio
+
+Studio menampilkan hingga lima kandidat per slide dari aturan judul Content Creative untuk kalimat yang memiliki bukti tanpa konflik. Tidak ada panggilan model tambahan. Teks yang diubah menyembunyikan pilihan. Klik mengubah draf lokal dan membatalkan centang review. Simpan dan render tetap melalui QA.
+Controller aktif #644 mengembalikan tiga alternatif, revisi ID 23 tetap needs_review tanpa persetujuan. Auto-publish OFF. Chromium fixture terisolasi pada 320, 390, 768 dan 1366 piksel lulus untuk pemilihan, pemulihan judul tersimpan, perubahan isi, perpindahan slide dan tanpa POST. Tidak menguji penyimpanan nyata agar revisi tetap utuh. PHP, TypeScript, build serta health dan aset HTTP 200 lulus. Peringatan ukuran JS 508,10 kB. Rollback berkas dan manifest dari alternatives.gTqybAYi.
+
+### 1 Januari 2027 — Diagnosis foto RSS di Studio
+
+Pemeriksaan kode aktif, controller dan transaksi baca PostgreSQL menemukan tautan gambar pada 753 dari 753 kandidat. Radar #644 memiliki satu tautan HTTPS. RadarProfile membuat ilustrasi netral. Studio membaca sampul dan foto unggahan dari revisi tanpa mengambil image_candidates. Revisi 23 menunggu review, hash sampul cocok dan tidak ada foto unggahan.
+Pemeriksaan tidak mengunduh gambar penerbit atau menguji browser. Hak penggunaan belum diverifikasi. Editor dapat mengunggah foto berizin. Hanya dokumentasi diperbarui. Auto-publish tetap OFF.
+
+### 1 Januari 2027 · Pilih foto RSS di setiap slide
+
+Studio development aktif untuk host foto detik dan BBC. Gambar diambil melalui pemeriksaan SSRF, diproses di sandbox, lalu disimpan privat. Setiap slide memiliki posisi dan zoom sendiri. Persetujuan memerlukan konfirmasi hak penggunaan di UI dan server. Auto-publish OFF.
+Uji #644 menghasilkan master 1080 × 1920 dari JPEG RSS 360 × 203 dengan QA simulasi dan transaksi dibatalkan. Revisi 23 tetap needs_review tanpa persetujuan. Build, uji penjagaan SSRF, izin, dan klik Chromium terisolasi 320–1366 px lulus. Origin /up 200. Sesi Cloudflare pengguna belum diuji. Foto RSS beresolusi kecil dapat tampak buram. Editor perlu memeriksa hak, atribusi dan kualitas sebelum menyimpan keputusan. Rincian serta rollback di docs/gates/G4-Pipeline.md.
+
+### 1 Januari 2027 · Verifikasi koneksi Hermes dengan 9Router
+
+Pada sekitar 13.07 WIB, gateway Hermes dan 9Router aktif. Health gateway dan halaman login router mengembalikan 200. Gateway memakai AIAgent dengan tujuan 127.0.0.1 port 20128 dan menetapkan groq/openai/gpt-oss-120b. Dalam 24 jam, 87 dari 87 catatan Hermes bermeter cocok dengan permintaan sukses di 9Router menurut rentang waktu dan jumlah token masuk serta keluar. Terakhir Trend Research 12.56.04 WIB. Pencocokan memakai metrik, tanpa isi percakapan atau ID permintaan. Koneksi provider lain di router tidak otomatis dipilih gateway. Tidak ada inferensi baru, perubahan layanan atau konfigurasi. Pertahankan rute Groq Free Tier yang disetujui.
+
+### 1 Januari 2027 · Cadangan provider gratis Hermes
+
+HTTP 429 Groq terkonfirmasi di 9Router. Operator menyetujui dua koneksi Gemini Free Tier tanpa penagihan serta OpenRouter Free. Gateway development memprioritaskan groq/openai/gpt-oss-120b, gemini/gemini-3.1-flash-lite, lalu openrouter/openrouter/free. 9Router mengelola kedua koneksi Gemini. Tidak memakai combo lama atau CodeBuddy. Gateway menghormati masa tunggu router dan melewati Groq selama lima menit setelah 429. Waktu inferensi terbatas, sehingga percobaan berikutnya hanya berjalan jika masih ada waktu. Keputusan QA yang valid tidak memicu perpindahan. Sinyal groq_quota dipertahankan untuk kompatibilitas pemulihan antrean. Konfirmasi operator menjadi dasar status akun gratis Gemini. Tagihan akun tidak diperiksa.
+
+Build aktif. Gateway dan worker dimuat ulang saat idle. Status layanan termasuk 9Router aktif, health tujuh tahap dan /up 200. Tanpa migrasi, perubahan kredensial atau publikasi. Auto-publish OFF dan review manusia wajib. Peristiwa baru di dashboard Agen menampilkan provider. Agent run yang selesai mencatat rute model dan tetap memeriksa profil saat melanjutkan tugas.
+
+Uji sintetis dengan 429 simulasi dan jawaban nyata berhasil memakai Gemini lalu OpenRouter Free. Satu percobaan awal OpenRouter mencapai batas keluaran. Uji ulang lulus dan batas minimum keluaran OpenRouter dinaikkan menjadi 3072. Respons terpotong ditolak. Uji aktif Gemini untuk news-intelligence 58 + 53 token dan final_qa satu slide 340 + 34 cocok unik dengan 9Router. Validasi kontrak QA lulus. Uji PHP simulasi menerima ketiga rute dan menolak rute lain. Fixture tujuh slide dengan rollback mencapai needs_review setelah dua penundaan tanpa mengulang tahap sukses. Berita nyata tidak diproses manual. Radar #800 run 73 sudah terblokir oleh keputusan REVISE dengan satu risiko sebelum aktivasi, perlu tinjauan fakta tersendiri.
+
+Pemeriksaan utama memakai systemctl --user, kueri baca SQLite dan PostgreSQL, php -l, python3 -IB tests/G4/free_routes.py, tests/G4/provider_status.py, tools/g4/test_metrics.py, npm run build, tests/G4/draft-count.php dan probe socket privat. Rollback saat idle memakai kode dan manifest yang disimpan di free-routes.BQVprYKK/backup. Pertahankan pembacaan profil model cadangan untuk checkpoint baru jika mengembalikan prioritas hanya ke Groq.
+
+### 1 Januari 2027 · Diagnosis status Terhenti
+
+Sekitar 19.38 WIB, kueri baca sesuai filter Antrean Berita menunjukkan enam proses g4_blocked. Worker, scheduler, gateway Hermes dan 9Router aktif. #738 run 76 gagal pada Trend Research. Metrik Gemini mencatat invalid, tanpa rincian respons. Run 75 sebelumnya meminta revisi karena bukti verifikasi kurang. #800 dan #300 meminta revisi pada pemeriksaan fakta terkait verifikasi independen. #551 dan run 71 #644 mengalami gangguan provider. #644 run 70 tetap siap ditinjau. #363 gagal saat humanize tanpa rincian penyebab. Periksa bukti pembanding sebelum mencoba kembali. Tidak ada pemrosesan ulang, perubahan aplikasi atau publikasi.
+
+### 1 Januari 2027 · Pemulihan Antrean Berita G4
+
+Aktif di development dengan persetujuan operator. Gateway Hermes dan worker dimuat ulang saat idle. Tanpa migrasi, pemrosesan ulang berita nyata, panggilan model eksternal dalam uji, atau publikasi. Auto-publish OFF dan tinjauan manusia tetap wajib.
+
+- Gangguan teknis sementara diberi dua kesempatan otomatis per tahap. Waktu tunggu minimal 90 dan 180 detik, atau 5 dan 10 menit saat penyedia terbatas. Worker memeriksa hasil tahap sebelumnya dan melanjutkan tahap gagal. Waktu eksekusi mengikuti scheduler, jeda global dan ketersediaan penyedia.
+- Antrean menampilkan satu entri terkini per berita yang tertahan dan mengutamakan draf yang sudah ada. #644 tetap needs_review. Riwayat kegagalan tidak dihapus.
+- Pemeriksaan baca setelah aktivasi menemukan empat berita dengan opsi Lanjutkan tahap. Profil dan hasil terdahulu cocok untuk #877, #757, #551 (riset tren) dan #363 (penyuntingan bahasa). #738, #800 dan #300 memerlukan Cari pembanding. Pilihan ini mengantrekan pencarian baru. Jika tidak ada penerbit pembanding baru, sistem menahan proses sebelum agen pertama.
+- Fixture transaksi rollback lulus untuk batas percobaan, permintaan ganda, penolakan profil yang tidak cocok, penahanan tanpa bukti, serta tujuh slide sampai needs_review. Uji Chromium lokal lulus pada 320, 390, 768 dan 1366 piksel. Uji tidak membuktikan keberhasilan respons penyedia nyata berikutnya.
+- Berikutnya editor dapat memilih satu berita di Antrean Berita, tab Terhenti, lalu memeriksa hasilnya di Studio. Lihat docs/gates/G4-Pipeline.md untuk bukti dan rollback.
+
+### 1 Januari 2027 · Persiapan percobaan publikasi
+
+Pemeriksaan lokal #865 dan #345 lulus untuk QA, persetujuan revisi, hak gambar dan integritas master. #362 dan #390 belum memiliki bukti lengkap. Instagram dan Threads tercatat siap pada verifikasi terakhir, Facebook Pages masih terbatas. Belum ada pengiriman G5 atau varian feed Instagram. Tunggu pilihan konten dan akun serta persetujuan pengiriman. Auto-publish OFF. Bukti di docs/audit/2027-01-01-g5-preflight.md.
+
+### 1 Januari 2027 · G5 Instagram #865 aktif di development
+
+Lima JPEG privat 1080×1350, pratinjau, konfirmasi khusus akun dan jalur kirim manual tersedia. Simulasi lulus. Pemeriksaan identitas dan kuota resmi lulus melalui GET. Nol posting dan nol target tersimpan saat serah terima. Tunggu pemeriksaan akhir manusia, termasuk catatan verifikasi independen pada caption. Auto-publish OFF. Lihat [[2027-01-01-G5-Instagram-865]] dan docs/gates/G5-Instagram-865.md.

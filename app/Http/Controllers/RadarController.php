@@ -60,6 +60,7 @@ final class RadarController
             'sources' => DB::table('news_sources')->orderBy('name')->get(['id','name','is_enabled']),
             'run' => DB::table('discovery_runs')->latest('id')->first(self::RUN),
             'canRun' => $request->user()->can('manage-sources'),
+            'rssMinutes'=>\App\Domain\News\WorkMode::rss(),
         ];
 
         return $request->is('api/*') ? response()->json($data) : Inertia::render('Radar', $data);

@@ -25,11 +25,21 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::middleware(['auth', EnsureActive::class])->group(function () {
+    Route::prefix('publikasi/instagram/865')->middleware('can:publish-instagram')
+        ->controller(\App\Http\Controllers\InstagramPublicationController::class)->group(function () {
+            Route::get('/','show');
+            Route::get('/slide/{index}/{digest}','slide')->where('index','[1-5]')->where('digest','[a-f0-9]{64}');
+            Route::post('/terbitkan','confirm')->middleware('throttle:3,1,instagram-manual');
+        });
     Route::middleware('can:select-news')->controller(\App\Http\Controllers\PipelineController::class)->group(function () {
         Route::get('/pipeline','index');
+        Route::post('/api/editorial/{id}/recover/{action}','recover')->whereNumber('id')
+            ->whereIn('action',['resume','evidence'])->middleware('throttle:6,1,editorial-recovery');
         Route::get('/pipeline/berita/{id}','show')->whereNumber('id');
         Route::get('/pipeline/master/{id}','asset')->whereNumber('id');
         Route::get('/pipeline/cover/{id}','cover')->whereNumber('id')->middleware('can:review-g4');
+        Route::get('/pipeline/rss-photo/{id}/{index}','rssPhoto')->whereNumber('id')->where('index','[0-4]')
+            ->middleware(['can:review-g4','throttle:30,1,studio-rss']);
         Route::get('/pipeline/photo/{id}/{slide}','photo')->whereNumber('id')->where('slide','[1-9]|1[0-9]|20')->middleware('can:review-g4');
         Route::get('/pipeline/archive/{id}','archive')->whereNumber('id')->middleware(['can:review-g4','throttle:12,1,studio-zip']);
         Route::post('/pipeline/studio/{id}','studio')->whereNumber('id')->middleware(['can:review-g4','throttle:8,1,g4-studio']);
@@ -73,6 +83,8 @@ Route::middleware(['auth', EnsureActive::class])->group(function () {
     });
     Route::middleware('can:view-system')->controller(\App\Http\Controllers\AgentController::class)->group(function () {
         Route::get('/agents','index');
+        Route::post('/agents/work-mode','mode')->middleware('throttle:20,1,agent-work-mode');
+        Route::post('/agents/classify','classify')->middleware('throttle:2,1,agent-classify');
         Route::post('/agents/{code}','update')->middleware('throttle:15,1,agents');
     });
     Route::get('/integrations', \App\Http\Controllers\IntegrationController::class)->middleware('can:view-system');

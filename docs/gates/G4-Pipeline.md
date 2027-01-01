@@ -215,3 +215,90 @@ Rollback aplikasi melalui cadangan privat creative.90WRoUbY saat antrean kosong.
 Content Creative memilih judul dari pilihan yang diturunkan dari fakta didukung sumber. Sistem mempertahankan negasi, satuan, kata penghubung dan nama dengan kapitalisasi khusus. Jika tidak ada pilihan aman dalam 60 karakter, gunakan atribusi. Penjadwalan tetap terbatas pada draf AI awal. Uji khusus #644 memakai mode eksplisit untuk memperbaiki revisi AI kedua tanpa suntingan atau keputusan manusia.
 Run 70 revisi 3 ID 23 berjudul “Polisi Menyiagakan 120 Personel di Puncak Bogor”. Satu klaim didukung ANTARA. Content Creative 549/68 token, QA 690/87 token, PASS. Setelah kuota pulih hanya QA diulang. Controller Studio dan aset privat JPEG 1080 × 1920 teruji langsung, tanpa login browser. Digest revisi 1 dan 2 cocok. Needs_review, nol persetujuan, auto-publish OFF. Tinjauan manusia wajib termasuk relevansi waktu laporan malam Tahun Baru.
 Tes creative-revision, claim-continuation, radar-evidence dan web-evidence lulus. Rollback kode dari headline.o9L3YuxV saat worker idle. Pertahankan revisi, bukti dan master privat. Tidak ada migrasi.
+
+### 1 Januari 2027 — Alternatif judul di Studio
+
+Studio menampilkan hingga lima kandidat per slide dari aturan judul Content Creative untuk kalimat yang memiliki bukti tanpa konflik. Tidak ada panggilan model tambahan. Teks yang diubah menyembunyikan pilihan. Klik mengubah draf lokal dan membatalkan centang review. Simpan dan render tetap melalui QA.
+Controller aktif #644 mengembalikan tiga alternatif, revisi ID 23 tetap needs_review tanpa persetujuan. Auto-publish OFF. Chromium fixture terisolasi pada 320, 390, 768 dan 1366 piksel lulus untuk pemilihan, pemulihan judul tersimpan, perubahan isi, perpindahan slide dan tanpa POST. Tidak menguji penyimpanan nyata agar revisi tetap utuh. PHP, TypeScript, build serta health dan aset HTTP 200 lulus. Peringatan ukuran JS 508,10 kB. Rollback berkas dan manifest dari alternatives.gTqybAYi.
+
+### 1 Januari 2027 — Diagnosis foto RSS di Studio
+
+Pemeriksaan kode aktif, controller dan transaksi baca PostgreSQL menemukan tautan gambar pada 753 dari 753 kandidat. Radar #644 memiliki satu tautan HTTPS. RadarProfile membuat ilustrasi netral. Studio membaca sampul dan foto unggahan dari revisi tanpa mengambil image_candidates. Revisi 23 menunggu review, hash sampul cocok dan tidak ada foto unggahan.
+Pemeriksaan tidak mengunduh gambar penerbit atau menguji browser. Hak penggunaan belum diverifikasi. Editor dapat mengunggah foto berizin. Hanya dokumentasi diperbarui. Auto-publish tetap OFF.
+
+### 1 Januari 2027 · Foto RSS dan hak gambar di Studio
+
+Studio development aktif. Reviewer dengan izin media dapat memakai foto sumber utama di tiap slide. Gambar dimuat saat Studio dibuka. Server mengambil indeks dari kandidat revisi, tanpa menerima URL dari browser. Hanya HTTPS pada akcdn.detik.net.id dan ichef.bbci.co.uk. Semua alamat A harus publik. cURL terikat ke IPv4 yang diperiksa, memverifikasi TLS dan alamat tujuan, tanpa proxy atau redirect. Batas input 2 MiB. JPEG, PNG, dan WebP diperiksa dimensi lalu dikodekan ulang sebagai JPEG di sandbox. Pratinjau disimpan privat per kandidat dan URL. Penyimpanan revisi mencocokkan hash dan menyalin gambar privat beserta asal serta posisi tiap slide. Saat ini cache pratinjau belum memiliki jadwal kedaluwarsa.
+
+Persetujuan memerlukan konfirmasi hak gambar untuk revisi tersimpan, termasuk unggahan manual. Keputusan mencatat digest dan konfirmasi pada event review. Editor tetap harus memeriksa izin dan atribusi sendiri. Minta revisi tetap tersedia tanpa konfirmasi hak. Auto-publish OFF.
+
+Uji CLI development memakai controller dengan pengguna simulasi. #644 revisi 23 mengembalikan satu pilihan JPEG 360 × 203, no-store dan privat 0600. Sampel BBC 240 × 135. Foto dipasang di #644 dengan zoom 177%, dirender ke 1080 × 1920, lalu dibaca kembali beserta posisi dan asal. QA Hermes disimulasikan, transaksi dibatalkan dan berkas revisi uji dibersihkan. Tidak ada persetujuan nyata. Revisi 23 tetap needs_review. Hak hilang atau false ditolak, begitu pula hash berbeda, indeks salah dan pengguna tanpa izin media. Pengujian origin lokal menghasilkan /up 200, aset JS 200, halaman dan foto tanpa sesi 302. Belum menguji sesi editor melalui Cloudflare.
+
+Perintah utama meliputi php -l, php tests/G3/guard.php (40 penolakan dan 2 positif), php tests/G3/preview.php (24), php tests/G4/rss-photo.php, npm run build, php artisan route:list --path=pipeline/rss-photo, curl lewat socket lokal dan node tests/Browser/rss-photo.cjs dengan direktori build aktif dari lingkungan fixture terisolasi. Peringatan Vite untuk JS 510,60 kB. Salinan kode dan manifest sebelum perubahan tersimpan di direktori privat rss-studio.fr50iXXp/backup. Rollback dengan memulihkan berkas dan manifest sebelumnya serta menonaktifkan rute baru. Pertahankan storage dan pemeriksaan hak gambar server bila revisi sudah dipakai.
+
+#### Antislop, lingkup kontrol foto dan persetujuan
+
+- R-37 dan Liveliness PASS. Referensi Studio, ENERGY 2 / RHYTHM 2 / MOTION 1. Kanvas menjadi fokus. Miniatur mengikuti pola pemilih slide.
+- R-01, R-06, R-07, R-20, R-21, R-29, R-31 PASS. Permukaan gelap menjaga fokus foto, limau menandai pilihan, DM Sans memudahkan pembacaan label pendek. Grid tipis khusus area kerja disetujui operator.
+- R-05, R-11, R-30, C-1, C-3 PASS. Pilihan di dekat unggahan, jarak terpisah dari persetujuan dan radius mengikuti kontrol Studio. Tidak menambah panel atau ilustrasi.
+- R-02, R-15, R-16 PASS. Label Pakai di slide dan Atur posisi menjelaskan tindakan. Teks baru tanpa jargon pemasaran atau tanda pisah panjang.
+- R-17, R-23, R-36, R-38, C-5 PASS. Foto dan nomor bersumber dari data editor. Izin gambar tidak diasumsikan. Fixture hanya pada pengujian.
+- R-03, R-34, C-4 PASS. Chromium pada 320, 390, 768 dan 1366 px, tema gelap Studio. Tidak ada overflow horizontal. Pilihan dan label minimal 44 px.
+- R-25 PASS. Teks baru terhadap latar aktif #343c44 minimal 5,14:1. Label berada di luar foto.
+- R-27 PASS. Diuji saat kosong, memuat, gagal dan coba lagi hingga foto tampil.
+- R-32, R-39 PASS. Enter pada tombol foto memindahkan fokus ke kanvas. Panah menggeser foto. Tombol dan checkbox berlabel, fokus terlihat, kursor serta status tekan dan nonaktif dibedakan.
+- R-33, R-40 PASS. Sumber diedit langsung. Miniatur 88 × 52, ruang status dicadangkan. Web Vitals tidak diukur.
+- R-26, R-35, C-2 PASS. Build aktif dibaca dari manifest. Klik foto membuka crop. Seret mengubah posisi. Zoom hingga 300%, reset kembali 100%. Slide 2 dapat dipilih, foto dihapus, dipakai ulang dan dipindahkan. Hasil render kembali ke gambar tersimpan. Terapkan mengirim hash serta dua posisi terpisah. Batalkan edit dan Pulihkan sampul mengembalikan gambar. Centang tinjauan saja tetap mengunci Setujui. Centang hak membuka Setujui. Minta revisi berhasil tanpa hak. Kedua keputusan hanya dikirim ke fixture. Empat ukuran bebas error konsol.
+- Blok di luar lingkup perubahan tidak dinilai.
+
+### 1 Januari 2027 · Verifikasi koneksi Hermes dengan 9Router
+
+Pada sekitar 13.07 WIB, gateway Hermes dan 9Router aktif. Health gateway dan halaman login router mengembalikan 200. Gateway memakai AIAgent dengan tujuan 127.0.0.1 port 20128 dan menetapkan groq/openai/gpt-oss-120b. Dalam 24 jam, 87 dari 87 catatan Hermes bermeter cocok dengan permintaan sukses di 9Router menurut rentang waktu dan jumlah token masuk serta keluar. Terakhir Trend Research 12.56.04 WIB. Pencocokan memakai metrik, tanpa isi percakapan atau ID permintaan. Koneksi provider lain di router tidak otomatis dipilih gateway. Tidak ada inferensi baru, perubahan layanan atau konfigurasi. Pertahankan rute Groq Free Tier yang disetujui.
+
+### 1 Januari 2027 · Cadangan provider gratis Hermes
+
+HTTP 429 Groq terkonfirmasi di 9Router. Operator menyetujui dua koneksi Gemini Free Tier tanpa penagihan serta OpenRouter Free. Gateway development memprioritaskan groq/openai/gpt-oss-120b, gemini/gemini-3.1-flash-lite, lalu openrouter/openrouter/free. 9Router mengelola kedua koneksi Gemini. Tidak memakai combo lama atau CodeBuddy. Gateway menghormati masa tunggu router dan melewati Groq selama lima menit setelah 429. Waktu inferensi terbatas, sehingga percobaan berikutnya hanya berjalan jika masih ada waktu. Keputusan QA yang valid tidak memicu perpindahan. Sinyal groq_quota dipertahankan untuk kompatibilitas pemulihan antrean. Konfirmasi operator menjadi dasar status akun gratis Gemini. Tagihan akun tidak diperiksa.
+
+Build aktif. Gateway dan worker dimuat ulang saat idle. Status layanan termasuk 9Router aktif, health tujuh tahap dan /up 200. Tanpa migrasi, perubahan kredensial atau publikasi. Auto-publish OFF dan review manusia wajib. Peristiwa baru di dashboard Agen menampilkan provider. Agent run yang selesai mencatat rute model dan tetap memeriksa profil saat melanjutkan tugas.
+
+Uji sintetis dengan 429 simulasi dan jawaban nyata berhasil memakai Gemini lalu OpenRouter Free. Satu percobaan awal OpenRouter mencapai batas keluaran. Uji ulang lulus dan batas minimum keluaran OpenRouter dinaikkan menjadi 3072. Respons terpotong ditolak. Uji aktif Gemini untuk news-intelligence 58 + 53 token dan final_qa satu slide 340 + 34 cocok unik dengan 9Router. Validasi kontrak QA lulus. Uji PHP simulasi menerima ketiga rute dan menolak rute lain. Fixture tujuh slide dengan rollback mencapai needs_review setelah dua penundaan tanpa mengulang tahap sukses. Berita nyata tidak diproses manual. Radar #800 run 73 sudah terblokir oleh keputusan REVISE dengan satu risiko sebelum aktivasi, perlu tinjauan fakta tersendiri.
+
+Pemeriksaan utama memakai systemctl --user, kueri baca SQLite dan PostgreSQL, php -l, python3 -IB tests/G4/free_routes.py, tests/G4/provider_status.py, tools/g4/test_metrics.py, npm run build, tests/G4/draft-count.php dan probe socket privat. Rollback saat idle memakai kode dan manifest yang disimpan di free-routes.BQVprYKK/backup. Pertahankan pembacaan profil model cadangan untuk checkpoint baru jika mengembalikan prioritas hanya ke Groq.
+
+### 1 Januari 2027 · Diagnosis status Terhenti
+
+Sekitar 19.38 WIB, kueri baca sesuai filter Antrean Berita menunjukkan enam proses g4_blocked. Worker, scheduler, gateway Hermes dan 9Router aktif. #738 run 76 gagal pada Trend Research. Metrik Gemini mencatat invalid, tanpa rincian respons. Run 75 sebelumnya meminta revisi karena bukti verifikasi kurang. #800 dan #300 meminta revisi pada pemeriksaan fakta terkait verifikasi independen. #551 dan run 71 #644 mengalami gangguan provider. #644 run 70 tetap siap ditinjau. #363 gagal saat humanize tanpa rincian penyebab. Periksa bukti pembanding sebelum mencoba kembali. Tidak ada pemrosesan ulang, perubahan aplikasi atau publikasi.
+
+### 1 Januari 2027 · Pemulihan Antrean Berita G4
+
+Aktif di development dengan persetujuan operator. Gateway Hermes dan worker dimuat ulang saat idle. Tanpa migrasi, pemrosesan ulang berita nyata, panggilan model eksternal dalam uji, atau publikasi. Auto-publish OFF dan tinjauan manusia tetap wajib.
+
+- Gangguan teknis sementara diberi dua kesempatan otomatis per tahap. Waktu tunggu minimal 90 dan 180 detik, atau 5 dan 10 menit saat penyedia terbatas. Worker memeriksa hasil tahap sebelumnya dan melanjutkan tahap gagal. Waktu eksekusi mengikuti scheduler, jeda global dan ketersediaan penyedia.
+- Antrean menampilkan satu entri terkini per berita yang tertahan dan mengutamakan draf yang sudah ada. #644 tetap needs_review. Riwayat kegagalan tidak dihapus.
+- Pemeriksaan baca setelah aktivasi menemukan empat berita dengan opsi Lanjutkan tahap. Profil dan hasil terdahulu cocok untuk #877, #757, #551 (riset tren) dan #363 (penyuntingan bahasa). #738, #800 dan #300 memerlukan Cari pembanding. Pilihan ini mengantrekan pencarian baru. Jika tidak ada penerbit pembanding baru, sistem menahan proses sebelum agen pertama.
+- Fixture transaksi rollback lulus untuk batas percobaan, permintaan ganda, penolakan profil yang tidak cocok, penahanan tanpa bukti, serta tujuh slide sampai needs_review. Uji Chromium lokal lulus pada 320, 390, 768 dan 1366 piksel. Uji tidak membuktikan keberhasilan respons penyedia nyata berikutnya.
+- Berikutnya editor dapat memilih satu berita di Antrean Berita, tab Terhenti, lalu memeriksa hasilnya di Studio. Lihat docs/gates/G4-Pipeline.md untuk bukti dan rollback.
+
+#### Pemeriksaan aktivasi
+
+- Pengecekan awal dan akhir memakai systemctl --user is-active, pemeriksaan proses anak dan koneksi socket, penghitung pekerjaan Redis, serta kueri baca PostgreSQL. Worker, scheduler, Hermes dan 9Router aktif setelah pemasangan. Tidak ada perubahan DNS, firewall, secret atau layanan data.
+- Pemeriksaan kode memakai php -l, git diff --check, python3 -IB untuk tests/G4/free_routes.py, provider_status.py, draft_stages.py dan radar_gateway.py. Uji mencakup rotasi rute gratis, batas input, pemakaian checkpoint satu kali, dan pemisahan pembanding fakta dari data tren. Ketiadaan data tren mewajibkan coverage unavailable dan daftar sinyal kosong. Data lama #757 dan #877 menunjukkan ketidaksesuaian sinyal, penyebab spesifik di sisi model belum terbukti.
+- Build npm run build lulus dengan peringatan ukuran bundel. Salinan rilis diperiksa dengan cmp. systemctl --user restart dijalankan untuk newsroom-hermes-gateway dan newsroom-private-worker. php artisan route:list --path=recover memperlihatkan POST pemulihan. Endpoint memerlukan pengguna aktif dengan hak select-news. Aksi yang tidak sesuai, percobaan ganda dan profil yang berubah ditolak. Status dibaca lagi di dalam transaksi.
+- Probe curl --unix-socket pada origin privat menghasilkan /up 200, /login 200, /pipeline 302 tanpa login, berkas JavaScript 200, dan /health Hermes 200. Verifikasi data memakai controller Inertia dengan transaksi baca saja. Dua belas entri terlihat, tujuh tertahan, dua menunggu tinjauan dan tiga sudah disetujui. Uji tidak melibatkan sesi pengguna di Cloudflare.
+- CLI Laravel dengan tests/G4/draft-count.php dan queue-recovery.php memakai data sintetis dalam transaksi rollback. Dua kegagalan format di strategi diikuti keberhasilan. Agen sebelumnya tidak diulang. Tiga kegagalan berturut-turut pada tahap pertama menghasilkan g4_blocked. Saat bukti belum ada, tidak ada profil atau panggilan agen baru. Hasil render fixture dibersihkan.
+- Rollback saat idle menggunakan salinan privat queue-recovery.Amk0e3Dl/backup. Pulihkan berkas app, routes, resources, manifest Vite dan tiga skrip runtime (gateway.py, synthetic.py, stages.py) ke lokasi semula. Keluarkan QueueRecovery.php dari rilis setelah route dan pemanggil dipulihkan. Muat ulang gateway dan worker, lalu ulangi probe. Periksa dahulu checkpoint aktif selain groq_quota karena versi lama belum mengenal alasan baru. Jangan menghapus riwayat atau mengulang tahap yang selesai.
+
+#### Antislop DURING · pemeriksaan perubahan terbatas
+
+- R-02, R-15, R-16 PASS. Teks menyebut tahap dan tindakan spesifik. Tidak ada slogan atau tanda pisah panjang.
+- R-03 PASS. tests/Browser/queue-recovery.cjs dijalankan dengan node pada aset hasil build. Lebar dokumen sesuai viewport 320, 390, 768 dan 1366 piksel saat daftar terisi dan kosong.
+- R-17, R-36, R-38 PASS. Angka antrean berasal dari kueri. Waktu berikutnya adalah batas paling awal dari retry_at. Contoh hanya ada di fixture. Lighthouse dan Web Vitals tidak diukur.
+- R-24, R-26 PASS. Filter Terhenti menuju /pipeline?status=blocked. Tombol Lanjutkan tahap mengirim POST recover/resume dan Cari pembanding mengirim POST recover/evidence. Route server terdaftar. Tautan Kembali ke Radar memakai /radar.
+- R-25 PASS. Perhitungan luminans terhadap panel #14171c menghasilkan rasio 15,73 untuk teks utama, 8,70 untuk keterangan dan 9,58 untuk status tertahan. Tahap dan alasan terbaca tanpa mengandalkan warna.
+- R-27 PASS. Putus koneksi simulasi memunculkan peringatan. Selama permintaan, tombol menampilkan Mengantrekan dan aksi lain terkunci. Setelah kedua permintaan, daftar kosong menampilkan pesan.
+- R-32, R-39 PASS. Shift+Tab memindahkan fokus ke tombol dengan garis fokus. Enter menjalankan aksi. Tombol asli bernama per kandidat, tinggi minimal 44 piksel dan kursor pointer.
+- R-33, R-34 PASS. Perubahan ditulis langsung pada komponen dan menggunakan tema aplikasi yang ada.
+- R-35 PASS. Chromium terisolasi dengan respons fixture memeriksa klik filter, Enter saat koneksi terputus, Enter untuk melanjutkan, dan ketuk atau klik Cari pembanding. Dua POST sukses per ukuran, daftar dimuat ulang dan konsol bersih.
+- R-37, R-40 PASS. Tidak ada media, dekorasi atau skrip pihak ketiga baru. Pesan tahap berada di dalam baris berita.
+- Liveliness dan C-1 sampai C-5 PASS. ENERGY 2 / RHYTHM 2 / MOTION 1. Hierarki judul, alasan dan tombol mengikuti baris Radar. Aksen limau menandai navigasi aktif dan fokus. Gerak terbatas pada umpan balik kontrol. Identitas dan tipografi aplikasi tetap sama.
+- Blok di luar perubahan terbatas ini tidak berlaku.

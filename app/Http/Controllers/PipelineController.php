@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Domain\Pipeline\{ReviewStore,Studio};
+use App\Domain\Pipeline\{QueueRecovery,RadarHermes,ReviewStore,RssPhoto,Studio};
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\{DB,Storage};
 use Inertia\Inertia;
@@ -28,7 +28,9 @@ final class PipelineController
                     $later->selectRaw('1')->from('workflow_runs as newer')
                         ->join('workflow_events as n','n.workflow_run_id','=','newer.id')
                         ->where('n.event_type','editorial.selected')->where('newer.status','!=','cancelled')
-                        ->whereColumn('newer.id','>','w.id')->whereRaw("n.payload->>'lead_id'=e.payload->>'lead_id'");
+                        ->where('newer.workflow_type','editorial.g3')
+                        ->where(fn($q)=>$q->whereColumn('newer.id','>','w.id')->orWhere('newer.status','!=','g4_blocked'))
+                        ->whereRaw("n.payload->>'lead_id'=e.payload->>'lead_id'");
                 });
             });
         $counts=(clone $query)->selectRaw('w.status,count(*) as n')->groupBy('w.status')->pluck('n','status');
@@ -44,8 +46,15 @@ final class PipelineController
         $labels=\App\Domain\News\RadarCategories::labels($items->getCollection()->map(fn($row)=>(object)['id'=>$row->candidate,'title'=>$row->title]));
         foreach ($items as $item) {
             $item->category=\App\Domain\News\RadarCategories::LABELS[$labels[$item->candidate]];
+            $item->recovery=QueueRecovery::describe($item->id,$item->status);
         }
         return Inertia::render('Queue',compact('items','totals','tab'));
+    }
+
+    public function recover(Request $request,int $id,string $action)
+    {
+        QueueRecovery::recover($id,$request->user()->id,$action);
+        return response()->noContent();
     }
 
     public function show(Request $request,int $id,ReviewStore $store)
@@ -97,12 +106,19 @@ final class PipelineController
             $rev->styles = $brand['styles']??[];
             $rev->canUpload = $rev->studio && $request->user()->can('create',\App\Models\PrivateUpload::class);
             $rev->photos = $rev->studio ? array_map(fn($p)=>$p['position'],$brand['photos']??[]) : [];
+            $rev->rssOptions = $rev->canUpload ? array_keys(RssPhoto::options($rev->candidate)) : [];
+            $rev->rssSlides = $rev->studio ? array_map(fn($p)=>$p['rss']['index'],
+                array_filter($brand['photos']??[],fn($p)=>isset($p['rss']))) : [];
             $rev->copy = ['slides'=>DB::table('content_slides')->where('content_revision_id',$rev->id)
                 ->orderBy('slide_index')->get(['slide_index as index','title','body']),
                 'caption'=>$rev->caption,'hashtags'=>$rev->hashtags];
             $row->revision = $rev;
             $rev->claims=\App\Domain\Pipeline\ClaimReview::rows($rev->copy['slides'],$rev->caption,$checks,
                 $snapshot['source']['summary']??'',$snapshot['source']['publisher']??'');
+            $rev->headlineOptions=$rev->copy['slides']->mapWithKeys(fn($slide)=>[
+                $slide->index=>\App\Domain\Pipeline\VerifiedHeadline::alternatives($slide,$checks,
+                    $snapshot['source']['summary']??'',$snapshot['source']['publisher']??'')
+            ]);
         }
         abort_unless(isset($row->revision),404);
         return Inertia::render('Pipeline',[
@@ -147,6 +163,22 @@ final class PipelineController
         return response($store->photo($photo),200,['Cache-Control'=>'private, no-store','Content-Type'=>'image/jpeg','X-Content-Type-Options'=>'nosniff']);
     }
 
+    public function rssPhoto(Request $request,int $id,int $index)
+    {
+        abort_unless($request->user()->can('create',\App\Models\PrivateUpload::class),403);
+        $rev = $this->current($id);
+        $run = DB::table('content_projects as p')->join('workflow_runs as w','w.id','=','p.workflow_run_id')
+            ->where('p.id',$rev->content_project_id)->first(['w.*']);
+        try {
+            $jpeg = RssPhoto::preview((new RadarHermes($run))->candidate(),$index);
+        } catch (\RuntimeException $e) {
+            abort(404);
+        }
+        return response($jpeg,200,['Cache-Control'=>'private, no-store','Content-Type'=>'image/jpeg',
+            'X-Content-Type-Options'=>'nosniff','Cross-Origin-Resource-Policy'=>'same-origin',
+            'X-Photo-Hash'=>hash('sha256',$jpeg)]);
+    }
+
     public function archive(int $id)
     {
         $this->current($id);
@@ -177,7 +209,7 @@ final class PipelineController
 
     public function studio(Request $request,int $id,ReviewStore $store)
     {
-        if ($request->hasFile('photos')) {
+        if ($request->hasFile('photos') || $request->filled('rss')) {
             abort_unless($request->user()->can('create',\App\Models\PrivateUpload::class),403);
             if (is_string($request->input('copy'))) {
                 $request->merge(['copy'=>json_decode($request->input('copy'),true,10)]);
@@ -186,6 +218,8 @@ final class PipelineController
         $data = $request->validate(['action'=>'required|in:save,generate','digest'=>'required|string|size:64',
             'order'=>'sometimes|array|list|min:1|max:20','order.*'=>'required|integer|between:0,20',
             'photos'=>'sometimes|array|max:20','photos.*'=>'required|file|mimetypes:image/jpeg|max:1024',
+            'rss'=>'sometimes|array|max:20','rss.*'=>'required|array:index,hash',
+            'rss.*.index'=>'required|integer|between:0,4','rss.*.hash'=>['required','string','regex:/^[a-f0-9]{64}$/D'],
             'styles'=>'sometimes|array|max:20','styles.*'=>'required|array:template,highlight',
             'styles.*.template'=>'required|in:blue,black,full',
             'styles.*.highlight'=>'nullable|string|max:150',
@@ -217,8 +251,10 @@ final class PipelineController
 
     public function decide(Request $request,int $id,ReviewStore $store)
     {
-        $data = $request->validate(['decision'=>'required|in:approved,changes_requested','digest'=>'required|string|size:64','checked'=>'accepted']);
-        $store->decide($id,$request->user()->id,$data['digest'],$data['decision']);
+        $data = $request->validate(['decision'=>'required|in:approved,changes_requested','digest'=>'required|string|size:64',
+            'checked'=>'accepted','rights'=>'accepted_if:decision,approved'],
+            ['rights.accepted_if'=>'Konfirmasi hak penggunaan gambar sebelum menyetujui.']);
+        $store->decide($id,$request->user()->id,$data['digest'],$data['decision'],$request->boolean('rights'));
         return redirect('/pipeline')->with('notice','Keputusan tersimpan. Tidak ada publikasi.');
     }
 }

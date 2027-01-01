@@ -30,4 +30,12 @@ $ledger=[['reference'=>['publisher'=>'Media'],'url'=>'https://example.org','resu
 assert(ClaimReview::rows([(object)['index'=>1,'body'=>'Hujan turun.']],'',$ledger)[0]['evidence']);
 assert(!ClaimReview::rows([(object)['index'=>1,'body'=>'Hujan deras.']],'',$ledger)[0]['evidence']);
 assert(CreativeRevision::facts([['text'=>'Tanpa sumber','evidence'=>[]]],[],'detikNews')===[]);
+$saved=(object)['index'=>1,'title'=>$title,'body'=>mb_ucfirst($facts[0])];
+$choices=VerifiedHeadline::alternatives($saved,$checks,$lead->summary,'detikNews');
+assert(count($choices)===3 && count(array_unique($choices))===3);
+assert(!in_array($saved->title,$choices,true));
+assert(in_array('120 Personel di Lima Titik Rawan Puncak Bogor',$choices,true));
+assert(VerifiedHeadline::alternatives($saved,[],$lead->summary,'detikNews')===[]);
+$saved->body=str_replace('120','130',$saved->body);
+assert(VerifiedHeadline::alternatives($saved,$checks,$lead->summary,'detikNews')===[]);
 echo "Creative revision OK\n";

@@ -20,7 +20,11 @@ final class PollNewsSource implements ShouldQueue
 
     public function handle(FeedFetcher $fetcher, Discovery $discovery): void
     {
-        if (! DB::table('discovery_runs')->where('status', 'running')->where('id', $this->runId)->exists()) {
+        $run=DB::table('discovery_runs')->where('status','running')->where('id',$this->runId);
+        $trigger=$run->value('trigger_type');
+        if (!$trigger) return;
+        if ($trigger==='scheduled' && !\App\Domain\News\WorkMode::rss()) {
+            $run->update(['status'=>'paused','finished_at'=>now(),'updated_at'=>now()]);
             return;
         }
         $source = DB::table('news_sources')->where('is_enabled', true)->find($this->sourceId);

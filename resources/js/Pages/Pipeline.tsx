@@ -4,7 +4,8 @@ import { AppLayout } from '../Layouts/AppLayout'
 import '../../css/studio.css'
 
 type Crop = {x:number; y:number; zoom:number}
-type Photo = {src:string;file?:File;position:Crop}
+type RssChoice = {index:number;hash:string}
+type Photo = {src:string;file?:File;position:Crop;rss?:RssChoice;savedRss?:number}
 type Style = {template:'blue'|'black'|'full';highlight:string|null}
 function marked(text:string,terms:string[]){
     const lower=text.toLowerCase()
@@ -39,12 +40,49 @@ function ClaimList({claims,dirty}:{claims:Claim[];dirty:boolean}){
 }
 type Revision = {candidate:number;copy:Copy;studio:boolean;id:number;revision_no:number;digest:string;slides:number[]
     claims?:Claim[]
+    headlineOptions?:Record<number,string[]>
     canUpload:boolean;photos:Record<number,Crop>
+    rssOptions?:number[];rssSlides?:Record<number,number>
     styles?:Record<number,Style>
     coverIndex?:number
     sources:{title:string;canonical_url:string}[];hasCover:boolean;crop:Crop|null}
 type Run = {id:number;title:string;status:string;steps:{stage:string;status:string}[];revision:Revision}
 const center:Crop = {x:500,y:500,zoom:100}
+function RssOption({revision,index,slide,selected,locked,onUse}:{
+    revision:number;index:number;slide:number;selected:boolean;locked:boolean;onUse:(photo:Photo)=>void
+}){
+    const [photo,setPhoto]=useState<Photo|null>(null)
+    const [failed,setFailed]=useState(false)
+    const [attempt,setAttempt]=useState(0)
+    useEffect(()=>{
+        const controller=new AbortController()
+        let src=''
+        async function load(){
+            const response=await fetch('/pipeline/rss-photo/'+revision+'/'+index,{
+                signal:controller.signal,redirect:'error',headers:{Accept:'image/jpeg'}
+            })
+            const hash=response.headers.get('X-Photo-Hash')
+            if(!response.ok||!hash||!/^[a-f0-9]{64}$/.test(hash))throw Error()
+            const blob=await response.blob()
+            if(blob.type!=='image/jpeg')throw Error()
+            if(controller.signal.aborted)return
+            src=URL.createObjectURL(blob)
+            setPhoto({src,rss:{index,hash},position:center})
+        }
+        load().catch(()=>{if(!controller.signal.aborted)setFailed(true)})
+        return ()=>{controller.abort();if(src)URL.revokeObjectURL(src)}
+    },[revision,index,attempt])
+    if(failed)return <div className="rss-status">
+        <span role="status">Foto RSS {index+1} tidak tersedia.</span>
+        <button className="tool" disabled={locked} onClick={()=>{setPhoto(null);setFailed(false);setAttempt(attempt+1)}}>Coba lagi</button>
+    </div>
+    if(!photo)return <div className="rss-status dim" role="status">Memuat foto RSS…</div>
+    return <button className="tool rss-option" disabled={locked} aria-pressed={selected}
+        onClick={()=>onUse(photo)}>
+        <img alt="" width="88" height="52" src={photo.src} onError={()=>setFailed(true)}/>
+        <span>Foto RSS {index+1}<small>{selected?'Atur posisi':'Pakai di slide '+slide}</small></span>
+    </button>
+}
 const paths = {
     photo:'M3 4h18v16H3z M3 18l6-7 4 4 3-3 5 6 M16 8h.1',
     crop:'M6 2v16h16 M2 6h16v16',
@@ -130,6 +168,8 @@ function Cropper({src,crop,onChange,ready,full}:{src:string;crop:Crop;onChange:(
 function Studio({row,reviewer}:{row:Run;reviewer:boolean}) {
     const rev=row.revision
     const [checked,setChecked]=useState(false)
+    const [rights,setRights]=useState(false)
+    const desk=useRef<HTMLElement>(null)
     const [busy,setBusy]=useState('')
     const [error,setError]=useState('')
     const [info,setInfo]=useState('')
@@ -138,13 +178,15 @@ function Studio({row,reviewer}:{row:Run;reviewer:boolean}) {
     const [proposal,setProposal]=useState<Copy|null>(null)
     const [position,setPosition]=useState(false)
     const [crop,setCrop]=useState<Crop|null>(rev.crop)
-    const initial=():Record<number,Photo>=>Object.fromEntries(Object.entries(rev.photos??{}).map(([key,position])=>[key,{position,src:'/pipeline/photo/'+rev.id+'/'+key}]))
+    const initial=():Record<number,Photo>=>Object.fromEntries(Object.entries(rev.photos??{}).map(([key,position])=>[key,{position,src:'/pipeline/photo/'+rev.id+'/'+key,savedRss:rev.rssSlides?.[Number(key)]}]))
     const [photos,setPhotos]=useState(initial)
     const urls=useRef(new Set<string>())
     useEffect(()=>()=>{urls.current.forEach(url=>URL.revokeObjectURL(url))},[])
     const number=index+1
     const original=()=>rev.slides.map((_,i)=>i+1)
     const [order,setOrder]=useState(original)
+    const savedSlide=rev.copy.slides[order[index]-1]
+    const headlines=rev.headlineOptions?.[order[index]]??[]
     const count=order.length
     const cover=order[index]>0&&order[index]===(rev.coverIndex??1)
     const [styles,setStyles]=useState<Record<number,Style>>({...rev.styles})
@@ -157,6 +199,7 @@ function Studio({row,reviewer}:{row:Run;reviewer:boolean}) {
     const photo=photos[number]
     const src=photo?.src||(cover&&rev.hasCover?'/pipeline/cover/'+rev.id:'')
     const uploads=Object.fromEntries(Object.entries(photos).flatMap(([i,p])=>p.file?[[i,p.file] as const]:[]))
+    const rss=Object.fromEntries(Object.entries(photos).flatMap(([i,p])=>p.rss?[[i,p.rss] as const]:[]))
     const removed=order.flatMap((old,i)=>rev.photos?.[old]&&!photos[i+1]?[i+1]:[])
     const positions=Object.fromEntries(Object.entries(photos).map(([i,p])=>[i,p.position]))
     async function upload(file:File){
@@ -177,7 +220,8 @@ function Studio({row,reviewer}:{row:Run;reviewer:boolean}) {
     const edit=reviewer && rev.studio
     const returned=row.status==='review_changes_requested'
     const dirty=count!==rev.slides.length||order.some((old,i)=>old!==i+1)||JSON.stringify(styles)!==JSON.stringify({...rev.styles}) || JSON.stringify(draft)!==JSON.stringify(rev.copy) || JSON.stringify(crop)!==JSON.stringify(rev.crop) ||
-        !!Object.keys(uploads).length || removed.length>0 || Object.entries(photos).some(([i,p])=>JSON.stringify(p.position)!==JSON.stringify(rev.photos[Number(i)]))
+        !!Object.keys(uploads).length || !!Object.keys(rss).length || removed.length>0 || Object.entries(photos).some(([i,p])=>JSON.stringify(p.position)!==JSON.stringify(rev.photos[Number(i)]))
+    useEffect(()=>{if(dirty||position||proposal)setRights(false)},[dirty,position,proposal])
     const slide=draft.slides[index]
     const master=rev.slides[order[index]-1]
     const saved='/pipeline/master/'+master
@@ -227,10 +271,11 @@ function Studio({row,reviewer}:{row:Run;reviewer:boolean}) {
             if(Object.values(uploads).reduce((sum,f)=>sum+f.size,0)>7*1024*1024){setError('Total foto baru melebihi 7 MB. Simpan foto dalam beberapa revisi.');return}
         }
         const decide=['approved','changes_requested'].includes(action)
-        if(decide && (!checked||dirty||proposal||!window.confirm(action==='approved'?'Setujui revisi tersimpan tanpa menerbitkan?':'Kembalikan ke editor?')))return
+        if(decide && (!checked||dirty||position||proposal||(action==='approved'&&!rights)||!window.confirm(action==='approved'?'Setujui revisi tersimpan tanpa menerbitkan?':'Kembalikan ke editor?')))return
         setBusy(action);setError('');setInfo('')
-        const data=decide?{checked,digest:rev.digest,decision:action}:{digest:rev.digest,action,
+        const data=decide?{checked,rights,digest:rev.digest,decision:action}:{digest:rev.digest,action,
             ...(action==='save'?{copy:Object.keys(uploads).length?JSON.stringify(draft):draft,
+                ...(Object.keys(rss).length?{rss}:{}),
                 ...(Object.keys(uploads).length?{photos:uploads}:{}),positions,clear:removed,styles,order,
                 ...(position&&!photo&&cover?{crop:crop??center}:crop?{crop}:{})}:{})}
         router.post('/pipeline/'+(decide?'review':'studio')+'/'+rev.id,data,{
@@ -264,7 +309,7 @@ function Studio({row,reviewer}:{row:Run;reviewer:boolean}) {
         finally{setDownload(false)}
     }
     return <div className="studio-body">
-        <section aria-label="Pratinjau slide" className="photo-desk">
+        <section ref={desk} aria-label="Pratinjau slide" className="photo-desk">
             <div className="mode-switch">
                 <button aria-pressed={!position} onClick={()=>choose(index)}><Icon name="photo"/>Hasil render</button>
                 {edit&&<button aria-pressed={position} disabled={!!busy} onClick={()=>{setPosition(true);setChecked(false)}}><Icon name="crop"/>Atur posisi foto</button>}
@@ -282,7 +327,7 @@ function Studio({row,reviewer}:{row:Run;reviewer:boolean}) {
             </fieldset>
             <div className="frames">{order.map((old,i)=>
                 <button key={i} disabled={!!busy} aria-label={'Slide '+(i+1)} aria-pressed={i===index} onClick={()=>choose(i)}>
-                    {old||photos[i+1]?.file?<img alt="" width="1080" height="1920" src={photos[i+1]?.file?photos[i+1].src:'/pipeline/master/'+rev.slides[old-1]}/>:<small>Baru</small>}<span>{i+1}</span>
+                    {old||photos[i+1]?<img alt="" width="1080" height="1920" src={photos[i+1]?.file||photos[i+1]?.rss?photos[i+1].src:'/pipeline/master/'+rev.slides[old-1]}/>:<small>Baru</small>}<span>{i+1}</span>
                 </button>)}</div>
             {edit&&<fieldset className="studio-tools order-tools" disabled={locked}>
                 <button className="tool" disabled={index===0} aria-label="Pindah lebih awal" onClick={()=>arrange('left')}><Icon name="left"/></button>
@@ -291,6 +336,18 @@ function Studio({row,reviewer}:{row:Run;reviewer:boolean}) {
                 <button className="tool text-danger" disabled={count===1} onClick={()=>arrange('delete')}>Hapus slide</button>
             </fieldset>}
             {edit&&<div className="photo-actions">
+                {rev.canUpload&&<div className="rss-strip" role="group" aria-label={'Pilihan foto slide '+number}>
+                    {rev.rssOptions?.length?rev.rssOptions.map(i=><RssOption key={i} revision={rev.id} index={i}
+                        slide={number} locked={locked} selected={(photo?.rss?.index??photo?.savedRss)===i}
+                        onUse={choice=>{
+                            if((photo?.rss?.index??photo?.savedRss)!==i){
+                                setPhotos({...photos,[number]:choice})
+                                setReady(false)
+                            }
+                            setPosition(true);setChecked(false);setError('');setInfo('')
+                            requestAnimationFrame(()=>desk.current?.querySelector<HTMLElement>('.crop-plane')?.focus())
+                        }}/>):<p className="dim">Tidak ada foto RSS untuk berita ini.</p>}
+                </div>}
                 {rev.canUpload&&<label className="tool">{photo?'Ganti foto':'Unggah foto'} · Slide {number}
                     <input className="sr-only" disabled={locked} type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>{
                         const file=e.target.files?.[0];e.target.value='';if(file)void upload(file)
@@ -337,9 +394,11 @@ function Studio({row,reviewer}:{row:Run;reviewer:boolean}) {
                     {i===0?'Sumber utama · '+(URL.canParse(s.canonical_url)?new URL(s.canonical_url).hostname:s.title):s.title}
                 </a>)}
                 {reviewer&&!returned&&<fieldset disabled={locked||dirty||position} className="review-actions">
-                    <label><input type="checkbox" checked={checked} onChange={e=>setChecked(e.target.checked)}/>Saya sudah memeriksa sumber, fakta, hak gambar, semua slide dan caption tersimpan.</label>
+                    <label><input type="checkbox" checked={checked} onChange={e=>setChecked(e.target.checked)}/>Saya sudah memeriksa sumber, fakta, semua slide dan caption tersimpan.</label>
+                    <label><input type="checkbox" checked={rights} onChange={e=>setRights(e.target.checked)}/>Saya memastikan redaksi memiliki hak penggunaan semua gambar dalam revisi ini.</label>
+                    {!!Object.keys(rev.rssSlides??{}).length&&<p className="dim">Foto RSS di slide {Object.keys(rev.rssSlides!).join(', ')}. Periksa izin dan ketentuan atribusi penerbit.</p>}
                     <div className="studio-tools">
-                        <button className="tool" disabled={!checked} onClick={()=>send('approved')}><Icon name="check"/>Setujui tanpa menerbitkan</button>
+                        <button className="tool" disabled={!checked||!rights} onClick={()=>send('approved')}><Icon name="check"/>Setujui tanpa menerbitkan</button>
                         <button className="tool" disabled={!checked} onClick={()=>send('changes_requested')}>Minta revisi</button>
                     </div>
                 </fieldset>}
@@ -363,6 +422,18 @@ function Studio({row,reviewer}:{row:Run;reviewer:boolean}) {
                         {!src&&<p className="dim">Tanpa foto, slide hanya menampilkan teks. Unggah gambar untuk foto penuh.</p>}
                     </fieldset>
                     <label>Judul slide<input maxLength={70} value={slide.title} onChange={e=>updateSlide('title',e.target.value)}/></label>
+                    {savedSlide && headlines.length>0 && (slide.body===savedSlide.body
+                        ? <fieldset className="headline-options">
+                            <legend>Alternatif judul · Content Creative</legend>
+                            {[savedSlide.title,...headlines].map((title,i)=>
+                                <button key={title} type="button" className="tool" aria-pressed={slide.title===title}
+                                    onClick={()=>updateSlide('title',title)}>
+                                    <span>{i===0?'Tersimpan':String(i).padStart(2,'0')}</span>
+                                    <strong>{title}</strong>
+                                    <span aria-hidden="true">{slide.title===title?'✓':''}</span>
+                                </button>)}
+                        </fieldset>
+                        : <p className="dim">Isi slide berubah. Pilihan judul hanya berlaku untuk teks yang sudah diperiksa.</p>)}
                     <label>Isi slide<textarea rows={4} maxLength={220} value={slide.body} onChange={e=>updateSlide('body',e.target.value)}/></label>
                     <p className="count">{slide.body.length}/220 karakter</p>
                     <label>Kata yang disorot<input maxLength={150} value={style?.highlight??''} placeholder="Pisahkan kata atau frasa dengan koma" onChange={e=>design({highlight:e.target.value})}/></label>
@@ -378,7 +449,7 @@ function Studio({row,reviewer}:{row:Run;reviewer:boolean}) {
                     <label>Caption<textarea rows={6} maxLength={1200} value={draft.caption} onChange={e=>change({...draft,caption:e.target.value})}/></label>
                     <p className="count">{draft.caption.length}/1200 karakter</p>
                     <label>Tagar<input value={draft.hashtags.join(' ')} onChange={e=>change({...draft,hashtags:e.target.value.split(' ')})} onBlur={()=>change({...draft,hashtags:draft.hashtags.filter(Boolean)})}/></label>
-                    <p className="dim">Hermes memeriksa teks melalui Groq sebelum render. Jangan masukkan data pribadi atau rahasia.</p>
+                    <p className="dim">Hermes memeriksa teks lewat Groq, Gemini, atau OpenRouter Free. Jangan masukkan data pribadi atau rahasia.</p>
                     <div className="studio-tools">
                         <button className="tool primary" disabled={!dirty||(position&&!!src&&!ready)} onClick={()=>send('save')}>Simpan & render ulang</button>
                         <button className="tool" disabled={!dirty} onClick={()=>{change(rev.copy);setOrder(original());setStyles({...rev.styles});setPhotos(initial());setCrop(rev.crop);choose(Math.min(index,rev.slides.length-1))}}>Batalkan edit</button>

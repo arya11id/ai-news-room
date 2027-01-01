@@ -74,8 +74,12 @@ class Stages:
             raise ValueError()
         now = time.monotonic()
         checkpoint = self.manifest.with_suffix('.resume') if self.radar and hasattr(self,'manifest') else None
+        rotation = 0
         if checkpoint and checkpoint.is_file() and not self.run:
             saved = json.loads(checkpoint.read_bytes())
+            rotation = saved.get('rotation',0)
+            if type(rotation) is not int or not 0 <= rotation <= 2:
+                raise ValueError()
             if (saved['profile']!=self.profile or self.article['run']!=run or saved['stage']!=stage
                     or list(saved['prior'])!=list(STAGES)[:list(STAGES).index(stage)]
                     or not self.manifest.with_suffix('.used').is_file()):
@@ -97,8 +101,17 @@ class Stages:
             raise ValueError()
         prior = {'creative':self.prior['creative']} if stage=='humanize' else self.prior
         extra = {'source':self.article['source']} if self.radar else {}
-        return dict(**extra,policy=self.brain['policy'],role=STAGES[stage][0],task=self.brain[stage],
-                    schema=self.patch if stage=='humanize' else self.schemas[stage],
+        schema = self.patch if stage=='humanize' else self.schemas[stage]
+        task = self.brain[stage]
+        if self.radar and stage=='trend':
+            # A comparison article is evidence for fact checking, not a trend feed.
+            extra['source'] = {k:v for k,v in extra['source'].items() if k!='reference'}
+            schema = json.loads(json.dumps(schema))
+            schema['properties']['coverage'] = {'const':'unavailable'}
+            schema['properties']['source_signals']['maxItems'] = 0
+            task += ' Tidak ada data tren eksternal. Artikel RSS bukan sinyal tren. Gunakan source_signals: [].'
+        return dict(**extra,rotation=rotation,policy=self.brain['policy'],role=STAGES[stage][0],task=task,
+                    schema=schema,
                     layout=self.layout['slides'],previous=prior)
 
     def finish(self, stage, out):

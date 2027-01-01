@@ -151,7 +151,7 @@ final class ReviewStore
             count(array_unique($used))!==count($used) || max($order)>$oldCount) {
             throw \Illuminate\Validation\ValidationException::withMessages(['order'=>'Susunan slide tidak valid.']);
         }
-        foreach (['photos','styles','positions'] as $field) {
+        foreach (['photos','rss','styles','positions'] as $field) {
             foreach (array_keys($media[$field]??[]) as $key) {
                 abort_unless(is_int($key) && $key>=1 && $key<=count($order),422);
             }
@@ -166,7 +166,7 @@ final class ReviewStore
         $media['styles']=$styles;
         foreach ($styles as $index=>$style) {
             $existing=isset($retained[$index]) && !in_array($index,$media['clear']??[]);
-            if ($style['template']==='full' && $index!==$coverIndex && !$existing && !isset($media['photos'][$index])) {
+            if ($style['template']==='full' && $index!==$coverIndex && !$existing && !isset($media['photos'][$index]) && !isset($media['rss'][$index])) {
                 throw \Illuminate\Validation\ValidationException::withMessages(['styles'=>"Unggah foto untuk slide $index."]);
             }
             $slide=$copy['slides'][$index-1]??[];
@@ -180,6 +180,21 @@ final class ReviewStore
         $dir = 'g4/studio/'.\Illuminate\Support\Str::uuid();
         try {
             $photos=[];
+            if (!empty($media['rss'])) {
+                $candidate=(new RadarHermes($workflow))->candidate();
+                $selected=[];
+                foreach ($media['rss'] as $i=>$choice) {
+                    abort_if(isset($media['photos'][$i]) || in_array($i,$media['clear']??[]),422);
+                    $key=$choice['index'].'/'.$choice['hash'];
+                    if (!isset($selected[$key])) {
+                        [$clean,$source]=RssPhoto::selected($candidate,(int)$choice['index'],$choice['hash']);
+                        $path="$dir/photo-$i.jpg";
+                        if (!Storage::disk('local')->put($path,$clean,'private')) throw new RuntimeException('photo_failed');
+                        $selected[$key]=['path'=>$path,'hash'=>$choice['hash'],'rss'=>$source,'position'=>['x'=>500,'y'=>500,'zoom'=>100]];
+                    }
+                    $photos[$i]=$selected[$key];
+                }
+            }
             foreach ($media['photos']??[] as $i=>$upload) {
                 $bytes=$upload->get();
                 $size=@getimagesizefromstring($bytes);
@@ -250,9 +265,12 @@ final class ReviewStore
         return hash('sha256',json_encode([$rev->revision_hash,$rev->caption,$rev->hashtags,$slides,$assets->pluck('sha256')],JSON_THROW_ON_ERROR));
     }
 
-    public function decide(int $id,int $actor,string $digest,string $decision): void
+    public function decide(int $id,int $actor,string $digest,string $decision,bool $rights=false): void
     {
-        DB::transaction(function () use ($id,$actor,$digest,$decision) {
+        if ($decision==='approved' && !$rights) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['rights'=>'Konfirmasi hak penggunaan gambar sebelum menyetujui.']);
+        }
+        DB::transaction(function () use ($id,$actor,$digest,$decision,$rights) {
             $rev = DB::table('content_revisions')->lockForUpdate()->find($id);
             abort_unless($rev && $rev->render_status==='rendered',409);
             $project = DB::table('content_projects')->lockForUpdate()->find($rev->content_project_id);
@@ -267,7 +285,9 @@ final class ReviewStore
             $this->insert('editorial_approvals',['content_revision_id'=>$id,'approved_by'=>$actor,'approved_at'=>now(),
                 'approval_status'=>$decision,'approved_asset_set_hash'=>$digest]);
             DB::table('content_projects')->where('id',$project->id)->update(['editorial_status'=>$decision,'updated_at'=>now()]);
-            Pipeline::transition($project->workflow_run_id,'review_'.$decision,['revision_id'=>$id]);
+            $event=['revision_id'=>$id];
+            if ($decision==='approved') $event+=['image_rights_confirmed'=>$rights,'asset_digest'=>$digest];
+            Pipeline::transition($project->workflow_run_id,'review_'.$decision,$event);
         });
     }
 }

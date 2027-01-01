@@ -1,6 +1,7 @@
 import { Link, router } from '@inertiajs/react'
 import { useState } from 'react'
 import { AppLayout } from '../Layouts/AppLayout'
+import { WorkMode, type Panel } from '../Components/WorkMode'
 
 type Agent = {
     code:string; task:string; locked:boolean; paused:boolean; calls:number; errors:number
@@ -15,7 +16,7 @@ const status = (a:Agent) => a.locked ? 'Terkunci' : a.paused ? 'Dijeda' : a.runs
     : a.batch?.titles===0 || a.events[0]?.ok===false || a.runs[0]?.result.startsWith('Gagal') ? 'Periksa' : 'Diizinkan'
 const tokens = (a:Agent) => a.measured ? num(a.input+a.output) : '—'
 
-export default function Agents({agents,updated}:{agents:Agent[];updated:number}) {
+export default function Agents({agents,updated,automation}:{agents:Agent[];updated:number;automation:Panel}) {
     const [code,select] = useState(agents[0].code)
     const [busy,setBusy] = useState(false)
     const a = agents.find(item=>item.code===code)!
@@ -29,8 +30,9 @@ export default function Agents({agents,updated}:{agents:Agent[];updated:number})
     }
     return <AppLayout title="Agen Hermes">
         <header className="flex flex-wrap items-center justify-between gap-3">
-            <div><p className="text-sm text-mark">Operasional · Groq melalui 9Router</p>
+            <div><p className="text-sm text-mark">9Router · Groq, Gemini, OpenRouter Free</p>
                 <h1 className="text-3xl font-bold">Agen Hermes</h1></div>
+            <a className="secondary" href="#mode-ai">Mode kerja AI</a>
             <button className="secondary" onClick={()=>router.reload({only:['agents','updated']})}>Perbarui · {date(updated)}</button>
         </header>
         <div className="my-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -72,5 +74,6 @@ export default function Agents({agents,updated}:{agents:Agent[];updated:number})
                 </div>)}
             </section>
         </div>
+        <WorkMode initial={automation}/>
     </AppLayout>
 }

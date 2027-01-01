@@ -23,7 +23,7 @@ async function request(path: string, method = 'GET', body?: object) {
     if (!r.ok) throw new Error(messages[data.warnings?.[0]] ?? (r.status === 429 ? messages.rate_limited : r.status === 409 ? 'URL sudah tersimpan atau data berubah. Muat ulang daftar.' : r.status === 422 ? 'Periksa isian dan uji kembali URL.' : 'Permintaan gagal. Muat ulang halaman.'))
     return data
 }
-export default function NewsSources({ sources }: { sources: Source[] }) {
+export default function NewsSources({ sources, rssMinutes }: { sources: Source[]; rssMinutes:number|null }) {
     const [rows, setRows] = useState(sources)
     const [form, setForm] = useState(empty)
     const [editing, setEditing] = useState<Source | null>(null)
@@ -78,7 +78,7 @@ export default function NewsSources({ sources }: { sources: Source[] }) {
                     <label className="block">Nama sumber<input className="field mt-2" required maxLength={191} value={form.name} onChange={e=>setForm({...form,name:e.target.value})}/></label>
                     <label className="block">Kode bahasa<input className="field mt-2" required pattern="[a-z]{2,3}(-[A-Z]{2})?" placeholder="id" value={form.language} onChange={e=>setForm({...form,language:e.target.value})}/></label>
                     <label className="flex items-center gap-2"><input type="checkbox" checked={form.is_enabled} onChange={e=>setForm({...form,is_enabled:e.target.checked})}/> Aktifkan sumber</label>
-                    <p className="text-sm text-muted">Sumber aktif diperiksa setiap 15 menit. Hasil masuk ke Radar Berita tanpa publikasi otomatis.</p>
+                    <p className="text-sm text-muted">{rssMinutes?'Sumber aktif diperiksa tiap '+rssMinutes+' menit.':'Pemeriksaan otomatis dijeda.'} Hasil masuk ke Radar Berita tanpa publikasi otomatis.</p>
                     <button className="action" disabled={!canSave}>Simpan sumber</button>
                     {editing && <button className="secondary ml-2" type="button" onClick={()=>edit(null)}>Batal</button>}
                 </form>

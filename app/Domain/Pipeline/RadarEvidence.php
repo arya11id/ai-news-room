@@ -79,12 +79,14 @@ final class RadarEvidence
         return in_array($url,array_column(self::RELEASES,'canonical_url'),true);
     }
 
-    public static function find(object $item): ?array
+    public static function find(object $item,array $excluded=[]): ?array
     {
         $peers = DB::table('news_candidates')->where('topic_cluster_id',$item->topic_cluster_id)
             ->where('news_source_id','<>',$item->news_source_id)->orderByDesc('id')->limit(30)
             ->get(['title','summary','published_at','canonical_url']);
-        return self::match($item,[...self::RELEASES,...$peers]);
+        $rows=array_filter([...self::RELEASES,...$peers],fn($row)=>
+            !in_array(WebEvidence::publisher(((array)$row)['canonical_url']),$excluded,true));
+        return self::match($item,$rows);
     }
 
     public static function compare(array $source, array &$out): void

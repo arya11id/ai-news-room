@@ -17,6 +17,7 @@ final class RecheckRadarEvidence implements ShouldQueue, ShouldBeUnique
 
     public function handle(EvidenceRecheck $checker): void
     {
+        if (!\App\Domain\News\WorkMode::automatic()) return;
         if (!app()->environment('local') || config('social.auto_publish')!==false ||
             AgentMonitor::held() || Pipeline::quotaWaiting() ||
             DB::table('workflow_runs')->whereIn('status',['ready_for_g4','g4_processing'])->exists()) return;

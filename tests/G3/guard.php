@@ -34,6 +34,11 @@ foreach (['127.0.0.1','10.1.1.1','169.254.169.254','192.168.0.1','172.31.0.1','0
 foreach (['//localhost/feed','https://127.0.0.1/','http://example.org/','file:///etc/hosts','//example.org:9000/'] as $url) {
     deny(fn () => $fetcher->redirect($base, $url));
 }
+foreach (['http://akcdn.detik.net.id/img','https://ichef.bbci.co.uk:8443/img',
+    'https://akcdn.detik.net.id.example.org/img','https://example.org/img',
+    'https://127.0.0.1/img','https://ichef.bbci.co.uk@localhost/img'] as $url) {
+    deny(fn () => $fetcher->image($url));
+}
 if ($fetcher->redirect($base, '../rss') !== 'https://example.org/rss'
     || $fetcher->publicAddress(['1.1.1.1']) !== '1.1.1.1') {
     throw new LogicException('Valid target rejected');

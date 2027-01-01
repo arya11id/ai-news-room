@@ -14,13 +14,14 @@ function optionsFor(values:Options) {
     return {source:String(values.source??'all'),age:values.age??'all',minimum:String(values.minimum??0),sort:values.sort??'priority'}
 }
 type Props = {
+    rssMinutes:number|null
     defaultFilters:Options;defaultCategories:string[];categories:Record<string,string>;categoryCounts:Record<string,number>
     editorial:Selection[]; canSelect:boolean
     terms:string[]; articleCount:number; articles:Article[]; total:number; current:number; last:number; canRun:boolean; run:Run|null
     filters:Options & {categories:string[];q?:string;multiple?:string;view?:string;focus?:string}
     sources:{id:number;name:string;is_enabled:boolean}[]
 }
-const labels:Record<string,string> = {running:'Sedang memeriksa', completed:'Selesai', partial:'Sebagian gagal', failed:'Gagal', timeout:'Waktu habis'}
+const labels:Record<string,string> = {paused:'Pemeriksaan dijeda',running:'Sedang memeriksa', completed:'Selesai', partial:'Sebagian gagal', failed:'Gagal', timeout:'Waktu habis'}
 function stamp(value:string) {
     return new Intl.DateTimeFormat('id-ID',{timeZone:'Asia/Jakarta', day:'numeric', month:'short', year:'numeric', hour:'2-digit',minute:'2-digit'}).format(new Date(value.replace(' ','T')+'Z'))+' WIB'
 }
@@ -45,7 +46,19 @@ function Ranking({a,terms}:{a:Article;terms:string[]}) {
     </details>
 }
 
-export default function Radar({defaultFilters,defaultCategories,categories,categoryCounts,editorial,canSelect,terms,articleCount,articles, total, current, last, filters, sources, run, canRun}:Props) {
+export default function Radar({rssMinutes,defaultFilters,defaultCategories,categories,categoryCounts,editorial,canSelect,terms,articleCount,articles, total, current, last, filters, sources, run, canRun}:Props) {
+    const [assessing,setAssessing]=useState(false)
+    const [assessment,setAssessment]=useState('')
+    async function classify(){
+        setAssessing(true);setAssessment('')
+        try {
+            const csrf=document.cookie.split('; ').find(item=>item.startsWith('XSRF-TOKEN='))?.slice(11)
+            const response=await fetch('/agents/classify',{method:'POST',redirect:'error',headers:{Accept:'application/json','X-XSRF-TOKEN':decodeURIComponent(csrf??'')}})
+            setAssessment(response.ok?'Permintaan klasifikasi masuk antrean. Periksa hasil di Agen Hermes.':
+                response.status===409?'Klasifikasi dijeda. Periksa Agen Hermes.':'Permintaan gagal. Periksa sesi dan coba lagi nanti.')
+        } catch {setAssessment('Koneksi terputus. Periksa antrean sebelum mencoba lagi.')}
+        finally {setAssessing(false)}
+    }
     const [chosen,setChosen] = useState(filters.categories)
     const [fields,setFields]=useState(()=>optionsFor(filters))
     function control(key:keyof Options){
@@ -65,7 +78,7 @@ export default function Radar({defaultFilters,defaultCategories,categories,categ
     const active = sources.filter(s=>s.is_enabled).length
     useEffect(()=>{
         const timer = window.setInterval(()=>{
-            if (!document.hidden && !busy && !saving && !selection.busy) router.reload({only:['categoryCounts','editorial','canSelect','run','sources','articles','last','total','current','articleCount','terms'],showProgress:false})
+            if (!document.hidden && !busy && !saving && !selection.busy) router.reload({only:['rssMinutes','categoryCounts','editorial','canSelect','run','sources','articles','last','total','current','articleCount','terms'],showProgress:false})
         }, running ? 4000 : 60000)
         return ()=>window.clearInterval(timer)
     },[running,busy,saving,selection.busy])
@@ -87,14 +100,16 @@ export default function Radar({defaultFilters,defaultCategories,categories,categ
     return <AppLayout title="Radar Berita">
         <header className="flex flex-wrap items-end justify-between gap-5">
             <div>
-                <p className="mb-2 text-sm font-bold uppercase tracking-widest text-mark">RSS dan Atom · setiap 15 menit</p>
+                <p className="mb-2 text-sm font-bold uppercase tracking-widest text-mark">RSS dan Atom · {rssMinutes?'tiap '+rssMinutes+' menit':'otomatis dijeda'}</p>
                 <h1 className="headline">Radar Berita</h1>
             </div>
             {canRun && <div className="flex flex-wrap gap-2">
                 <Link href="/news-sources" className="secondary">Kelola sumber</Link>
+                <button type="button" className="secondary" disabled={assessing} onClick={()=>void classify()}>{assessing?'Mengantrekan…':'Nilai kategori sekarang'}</button>
                 <button type="button" className="action" disabled={!active || busy || running} onClick={start}>{busy || running ? 'Memeriksa…' : 'Periksa sekarang'}</button>
             </div>}
         </header>
+        {canRun&&<p className="mt-2 text-sm text-muted" role="status">{assessment||'Penilaian kategori mengirim hingga 24 judul baru ke penyedia AI gratis.'}</p>}
         {error && <p role="alert" className="error">{error}</p>}
         <section aria-label="Pemeriksaan terakhir" aria-live="polite" className="my-7 grid gap-5 rounded-lg border border-rule bg-panel p-5 md:grid-cols-[2fr_3fr]">
             <div>
@@ -130,7 +145,7 @@ export default function Radar({defaultFilters,defaultCategories,categories,categ
                 <legend className="sr-only">Kategori AI</legend>
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                     <div><h2 className="text-lg font-bold">Kategori AI <span className="ml-2 text-sm text-mark">{selected.length} / {keys.length}</span></h2>
-                    <p className="text-sm text-muted">Pilih satu atau beberapa kategori. Agen Hermes radar-kategori menggunakan Groq untuk mencocokkan judul RSS dengan kategori pilihan Anda.</p></div>
+                    <p className="text-sm text-muted">Pilih satu atau beberapa kategori. Agen radar-kategori mengklasifikasikan judul RSS lewat Groq, Gemini, atau OpenRouter Free.</p></div>
                     <div className="flex flex-wrap gap-4 text-sm font-bold text-mark">
                         <button type="button" onClick={()=>setChosen(keys)}>Semua</button>
                         <button type="button" onClick={()=>setChosen(keys.filter(k=>!['politik','pending'].includes(k)))}>Tanpa politik</button>

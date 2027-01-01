@@ -1,4 +1,4 @@
-"""Private synthetic G4 probe. Never accept a candidate, prompt or model from callers."""
+"""Private G4 gateway. Only the server selects providers and models."""
 import http.client
 import json
 import os
@@ -14,25 +14,30 @@ from http.server import BaseHTTPRequestHandler
 
 ROOT = Path(__file__).resolve().parent
 MODEL = "groq/openai/gpt-oss-120b"
+MODELS = (MODEL, 'gemini/gemini-3.1-flash-lite', 'openrouter/openrouter/free')
 SOCKET = ROOT / "probe.sock"
 FIXTURE = json.dumps({"id": 1, "title": "Perpustakaan dibuka", "summary": "12 rak buku."})
 SYSTEM = ('Role news-intelligence. Select the single synthetic article. Return only JSON '
           'with shortlist (array of integer article IDs) and rationale (one Indonesian sentence).')
 
 
-def infer(system=SYSTEM, fixture=FIXTURE, *, news_only=True, role='news-intelligence', count=1):
+def infer(system=SYSTEM, fixture=FIXTURE, *, news_only=True, role='news-intelligence', count=1, rotation=0):
     import runpy
     record = runpy.run_path(str(ROOT/'metrics.py'))['record']
     started = time.monotonic()
-    meter = {'status': 'runtime', 'usage': None}
+    meter = {'status': 'runtime', 'usage': None, 'model': None, 'rotation':rotation}
     try:
         _infer(system, fixture, news_only, meter)
         meter['status'] = 'ok'
     finally:
-        record(role, started, meter['status'], meter['usage'], count)
+        record(role, started, meter['status'], meter['usage'], count, meter['model'])
         # Hermes may wrap transport exceptions. Signal quota only after metrics flush.
         if meter['status']=='limit' and not news_only:
             os._exit(75)
+        if meter['status']=='invalid' and not news_only:
+            os._exit(43)
+        if meter['status']=='provider' and not news_only:
+            os._exit(42)
 
 
 def provider_status(status, db, started):
@@ -57,7 +62,7 @@ def provider_status(status, db, started):
     return 'provider'
 
 
-def router_usage(db, started, usage):
+def router_usage(db, started, usage, route=MODEL):
     """Use the recorded request, never assume a fixed adjustment."""
     if not isinstance(usage, dict) or type(usage.get('completion_tokens')) is not int:
         return None
@@ -66,9 +71,9 @@ def router_usage(db, started, usage):
         try:
             with sqlite3.connect(db.as_uri()+'?mode=ro', uri=True, timeout=.2) as conn:
                 rows = conn.execute("""SELECT promptTokens,completionTokens FROM usageHistory
-                    WHERE provider='groq' AND model=? AND status='ok' AND completionTokens=?
+                    WHERE provider=? AND model=? AND status='ok' AND completionTokens=?
                     AND julianday(timestamp) BETWEEN julianday(?, 'unixepoch') AND julianday('now')
-                    LIMIT 2""", (MODEL.split('/',1)[1], usage['completion_tokens'], started)).fetchall()
+                    LIMIT 2""", (*route.split('/',1), usage['completion_tokens'], started)).fetchall()
         except sqlite3.Error:
             return None
         if rows:
@@ -76,6 +81,76 @@ def router_usage(db, started, usage):
                 return dict(prompt_tokens=rows[0][0], completion_tokens=rows[0][1])
             return None
     return None
+
+
+def available_routes(db):
+    with sqlite3.connect(db.as_uri()+'?mode=ro', uri=True, timeout=.3) as conn:
+        for route in MODELS:
+            provider, model = route.split('/',1)
+            if conn.execute('SELECT 1 FROM combos WHERE name=?', (route,)).fetchone():
+                continue
+            # Avoid a slow retry immediately after Groq returns 429.
+            ready = conn.execute("""
+                SELECT 1 FROM providerConnections WHERE provider=? AND isActive=1
+                AND coalesce(julianday(json_extract(data,'$.rateLimitedUntil')),0)<=julianday('now')
+                AND coalesce(julianday(json_extract(data,?)),0)<=julianday('now')
+                AND NOT (provider='groq' AND coalesce(CAST(json_extract(data,'$.errorCode') AS TEXT),'')='429'
+                    AND coalesce(julianday(json_extract(data,'$.lastErrorAt')),0)>julianday('now','-5 minutes'))
+                LIMIT 1""",(provider,'$."modelLock_'+model+'"')).fetchone()
+            if ready:
+                yield route
+
+
+def request_model(payload, key, timeout):
+    client = http.client.HTTPConnection('127.0.0.1', 20128, timeout=timeout)
+    try:
+        client.request('POST', '/v1/chat/completions', json.dumps(payload),
+                       {'Authorization': 'Bearer '+key, 'Content-Type': 'application/json'})
+        response = client.getresponse()
+        if response.status!=200:
+            return response.status, None
+        return 200, json.loads(response.read(131072))
+    finally:
+        client.close()
+
+
+def complete(db, key, payload, meter):
+    routes = list(available_routes(db))
+    if routes:
+        offset=meter.get('rotation',0)%len(routes)
+        routes=routes[offset:]+routes[:offset]
+    deadline = time.monotonic()+30
+    for i,route in enumerate(routes):
+        remaining=deadline-time.monotonic()
+        if remaining<1:
+            break
+        args=dict(payload,model=route)
+        if route==MODEL:
+            args['reasoning_effort']='low'
+        elif route=='openrouter/openrouter/free':
+            # The free router can select a reasoning model with a shared output budget.
+            args['max_tokens']=max(args['max_tokens'],3072)
+        # Reserve time for the next provider within the gateway's 40-second limit.
+        timeout=min(remaining,12 if i+1<len(routes) else 24)
+        meter['model']=route
+        started=time.time()
+        try:
+            status,data=request_model(args,key,timeout)
+        except TimeoutError:
+            continue
+        if status==200:
+            meter['status']='invalid'
+            meter['usage']=router_usage(db,started,data.get('usage'),route)
+            if data['choices'][0].get('finish_reason')=='length':
+                raise SystemExit(43)
+            return data
+        if status not in (429,500,502,503,504) and not (
+                route==MODEL and provider_status(status,db,started)=='limit'):
+            meter['status']='provider'
+            raise SystemExit(42)
+    # Preserve the existing checkpoint signal for temporary unavailability.
+    meter['status']='limit'
+    raise SystemExit(75)
 
 
 def _infer(system, fixture, news_only, meter):
@@ -97,10 +172,10 @@ def _infer(system, fixture, news_only, meter):
                 or body['messages'][-1]['content'] != fixture):
             raise PermissionError()
         sent = True
-        # Forward only fixed synthetic content, never Hermes environment or history.
+        # Forward only the isolated task, never Hermes environment or history.
         count=len(json.loads(fixture).get('layout',[])) if not news_only else 5
         budget=max(1536,min(4608,512+count*200)) if 'content-creative' in system else 1536
-        payload = dict(model=MODEL, stream=False, max_tokens=budget, reasoning_effort='low',
+        payload = dict(stream=False, max_tokens=budget,
                        response_format={'type': 'json_object'},
                        messages=[dict(role='system', content=system), dict(role='user', content=fixture)])
         db = ROOT / 'home/.9router/db/data.sqlite'
@@ -108,24 +183,15 @@ def _infer(system, fixture, news_only, meter):
             key, = conn.execute("""SELECT a.key FROM apiKeys a JOIN usageHistory h ON h.apiKey=a.key
                 WHERE a.isActive=1 AND h.provider='groq' AND h.status='ok' AND h.model=?
                 ORDER BY h.timestamp DESC LIMIT 1""", (MODEL.split('/', 1)[1],)).fetchone()
-        client = http.client.HTTPConnection('127.0.0.1', 20128, timeout=24)
-        try:
-            started = time.time()
-            client.request('POST', '/v1/chat/completions', json.dumps(payload),
-                           {'Authorization': 'Bearer '+key, 'Content-Type': 'application/json'})
-            response = client.getresponse()
-            if response.status != 200:
-                meter['status'] = provider_status(response.status, db, started)
-                raise SystemExit(75 if meter['status']=='limit' else 42)
-            data = json.loads(response.read(131072))
-        finally:
-            client.close()
-        meter['usage'] = router_usage(db, started, data.get('usage'))
-        meter['status'] = 'invalid'
+        data = complete(db,key,payload,meter)
         choice = data['choices'][0]
         if choice['finish_reason'] != 'stop' or choice['message'].get('tool_calls'):
             raise SystemExit(43)
         text = choice['message']['content']
+        if isinstance(text,str):
+            fenced=re.fullmatch(r'\s*'+'```'+r'(?:json)?\s*(\{.*\})\s*'+'```'+r'\s*',text,re.S|re.I)
+            if fenced:
+                text=choice['message']['content']=fenced[1]
         if body.get('stream'):
             events = ''
             for delta, reason in [({'role':'assistant','content':text}, None), ({}, 'stop')]:
@@ -148,6 +214,7 @@ def _infer(system, fixture, news_only, meter):
     output = json.loads(result['final_response'])
     if news_only and (set(output) != {'shortlist','rationale'} or output['shortlist'] != [1]):
         sys.exit(45)
+    print('ROUTE '+meter['model'], flush=True)
     print('RESULT '+json.dumps(output), flush=True)
 
 
@@ -248,13 +315,29 @@ class Probe(BaseHTTPRequestHandler):
                     env=dict(HOME=home,HERMES_HOME=home,PATH='/usr/bin:/bin'),
                     input=json.dumps(request).encode(),stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,
                     timeout=40,check=False)
-            if run.returncode == 75 and not studio and hasattr(self,'job'):
-                state.clear()
+            if run.returncode == 75 and (studio or hasattr(self,'job')):
+                if not studio:
+                    state.clear()
                 return self.reply(dict(error='groq_quota',profile=state.profile,stage=data['stage']))
+            if run.returncode in (42,43):
+                if not studio:
+                    state.clear()
+                if run.returncode==42:
+                    return self.send_error(403)
+                return self.reply(dict(error='incomplete' if studio else 'invalid_response',
+                                       profile=state.profile,stage=data['stage']))
             run.check_returncode()
+            route, = [v[6:].decode() for v in run.stdout.splitlines() if v.startswith(b'ROUTE ')]
+            if route not in MODELS:
+                raise ValueError()
             line, = [v[7:] for v in run.stdout.splitlines() if v.startswith(b'RESULT ')]
-            output = json.loads(line) if studio else state.finish(data['stage'],json.loads(line))
-            self.reply(dict(stage=data['stage'],model=MODEL,profile=state.profile,output=output))
+            output = json.loads(line)
+            if not studio:
+                if data['stage']=='humanize' and isinstance(output,dict) and output.get('action')=='REVISE':
+                    state.clear()
+                    return self.reply(dict(error='qa_revise',profile=state.profile,stage=data['stage']))
+                output = state.finish(data['stage'],output)
+            self.reply(dict(stage=data['stage'],model=route,profile=state.profile,output=output))
         except Exception:
             if not studio:
                 state.clear()

@@ -125,7 +125,20 @@ final class FeedFetcher
         return $body;
     }
 
-    private function request(string $url, string $host, string $ip, int $timeout, ?object $source, bool $document=false): array
+    public function image(string $url): string
+    {
+        $url = $this->normalize($url);
+        $host = parse_url($url, PHP_URL_HOST);
+        if (!str_starts_with($url,'https://') || !in_array($host,['akcdn.detik.net.id','ichef.bbci.co.uk'],true)) {
+            throw new RuntimeException('unsafe_url');
+        }
+        $ip = $this->publicAddress(@gethostbynamel($host.'.') ?: []);
+        [$status, , $body] = $this->request($url,$host,$ip,6000,null,image:true);
+        if ($status!==200) throw new RuntimeException('http_error');
+        return $body;
+    }
+
+    private function request(string $url, string $host, string $ip, int $timeout, ?object $source, bool $document=false, bool $image=false): array
     {
         $port = str_starts_with($url, 'https:') ? 443 : 80;
         $body = '';
@@ -139,6 +152,7 @@ final class FeedFetcher
             }
         }
         $client = curl_init($url);
+        if ($image) $requestHeaders = ['Accept: image/jpeg, image/png, image/webp'];
         curl_setopt_array($client, [
             CURLOPT_PROXY => '', CURLOPT_FOLLOWLOCATION => false,
             CURLOPT_RESOLVE => ["$host:$port:$ip"], CURLOPT_IPRESOLVE => CURL_IPRESOLVE_V4,

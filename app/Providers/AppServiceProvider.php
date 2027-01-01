@@ -36,6 +36,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('manage-brands', $localAdmin);
         Gate::define('manage-sources', $localAdmin);
         Gate::define('review-g4', $localAdmin);
+        Gate::define('publish-instagram', $localAdmin);
         Gate::define('select-news', fn (User $user) => app()->environment('local', 'testing') && $user->is_active
             && $user->roles->contains(fn ($role) => $role->guard_name === 'web'
                 && in_array($role->name, ['Admin','Social Media'], true)));

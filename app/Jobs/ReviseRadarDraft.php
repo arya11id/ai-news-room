@@ -25,6 +25,7 @@ final class ReviseRadarDraft implements ShouldQueue, ShouldBeUnique
 
     public function handle(CreativeRevision $service): void
     {
+        if (!\App\Domain\News\WorkMode::automatic()) return;
         $key='g4:creative:status:'.$this->uniqueId();
         if (Cache::has($key)) return;
         try {

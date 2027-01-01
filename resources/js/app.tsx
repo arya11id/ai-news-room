@@ -22,8 +22,9 @@ import Pipeline from './Pages/Pipeline'
 import Queue from './Pages/Queue'
 
 import Agents from './Pages/Agents'
+import InstagramPublication from './Pages/InstagramPublication'
 
-const pages = { Agents, Queue, Pipeline, Radar, NewsSources, Login, Dashboard, Team, Access, System, Social, Notifications, Activity, Brands, Integrations }
+const pages = { InstagramPublication, Agents, Queue, Pipeline, Radar, NewsSources, Login, Dashboard, Team, Access, System, Social, Notifications, Activity, Brands, Integrations }
 
 void createInertiaApp({
     title: title => title + ' | AI Newsroom',

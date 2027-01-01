@@ -9,6 +9,21 @@ use RuntimeException;
 class HermesSimulation implements AgentRuntime
 {
     public const MODEL = 'groq/openai/gpt-oss-120b';
+    public const MODELS = [self::MODEL,'gemini/gemini-3.1-flash-lite','openrouter/openrouter/free'];
+    private string $lastRoute = self::MODEL;
+
+    public function stageVersion(): string
+    {
+        return str_replace(self::MODEL,$this->lastRoute,$this->version());
+    }
+
+    public function acceptsStageVersion(string $version): bool
+    {
+        foreach (self::MODELS as $route) {
+            if ($version===str_replace(self::MODEL,$route,$this->version())) return true;
+        }
+        return false;
+    }
     public readonly string $profile;
     public readonly string $run;
     public int $completed = 0;
@@ -68,10 +83,15 @@ class HermesSimulation implements AgentRuntime
         ]);
         if ($r->ok() && $r->json('error')==='groq_quota' && $r->json('stage')===$stage &&
             $r->json('profile')===$this->profile) throw new RuntimeException('groq_quota');
-        if (!$r->ok() || $r->json('model')!==self::MODEL || $r->json('stage')!==$stage ||
+        if ($r->ok() && $r->json('error')==='invalid_response' && $r->json('stage')===$stage &&
+            $r->json('profile')===$this->profile) throw new RuntimeException('invalid_response');
+        if ($r->ok() && $r->json('error')==='qa_revise') throw new RuntimeException('qa_revise');
+        if (!$r->ok() && !in_array($r->status(),[429,500,502,503,504],true)) throw new RuntimeException('gateway_denied');
+        if (!$r->ok() || !in_array($r->json('model'),self::MODELS,true) || $r->json('stage')!==$stage ||
             $r->json('profile')!==$this->profile || !is_array($out=$r->json('output'))) {
             throw new RuntimeException('gateway_failed');
         }
+        $this->lastRoute=$r->json('model');
         if ($stage==='news') {
             if (($out['shortlist']??null)!==[1]) throw new RuntimeException('unknown_evidence');
             $out['shortlist']=[$context['lead_id']];

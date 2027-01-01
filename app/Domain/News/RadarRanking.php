@@ -6,12 +6,19 @@ use Illuminate\Support\Facades\DB;
 
 final class RadarRanking
 {
-    public function page(array $filters): array
+    public function page(array $filters,?array $automation=null): array
     {
         $topics = ($filters['view'] ?? 'topics') === 'topics';
         $terms = array_slice(TopicMatcher::words($filters['focus'] ?? ''), 0, 8);
         $group = $topics ? 'coalesce(c.topic_cluster_id,-c.id)' : 'c.id';
         $query = DB::table('news_candidates as c');
+        if ($automation) {
+            $query->whereNotNull('c.topic_cluster_id')->whereNotNull('c.summary')->whereRaw("btrim(c.summary) <> ''")
+                ->whereExists(fn($q)=>$q->from('news_sources as src')->whereColumn('src.id','c.news_source_id')->where('src.is_enabled',true))
+                ->whereExists(fn($q)=>$q->from('topic_clusters as tc')->whereColumn('tc.id','c.topic_cluster_id')->where('tc.status','unreviewed'))
+                ->whereNotExists(fn($q)=>$q->from('workflow_events as e')->where('e.event_type','editorial.selected')
+                    ->whereRaw("(e.payload->>'topic_id')::bigint=c.topic_cluster_id"));
+        }
         if (($filters['q'] ?? '') !== '') {
             $query->where('c.title','ilike','%'.addcslashes($filters['q'], '%_\\').'%');
         }
@@ -55,7 +62,10 @@ final class RadarRanking
                 'latest'=>$g->latest,'hits'=>$g->hits,'published'=>$g->published];
         }
         $sort = $filters['sort'] ?? 'priority';
-        usort($ranked, static function ($a,$b) use ($sort) {
+        usort($ranked, static function ($a,$b) use ($sort,$automation) {
+            if (($automation['mode']??null)==='semi') {
+                return self::semiOrder($a,$b,$automation['priority']);
+            }
             $order = match ($sort) {
                 'latest' => 0,
                 'coverage' => $b['sources'] <=> $a['sources'] ?: $b['count'] <=> $a['count'],
@@ -90,5 +100,11 @@ final class RadarRanking
 
         return ['categoryCounts'=>$counts,'categories'=>RadarCategories::LABELS,'articles'=>$articles, 'total'=>count($ranked), 'current'=>$current, 'last'=>$last,
             'terms'=>$terms, 'articleCount'=>array_sum(array_column($ranked, 'count'))];
+    }
+
+    public static function semiOrder(array $a,array $b,int $priority): int
+    {
+        return ($b['score']>=$priority)<=>($a['score']>=$priority)
+            ?: $b['latest']<=>$a['latest'] ?: $b['score']<=>$a['score'] ?: $b['group']<=>$a['group'];
     }
 }

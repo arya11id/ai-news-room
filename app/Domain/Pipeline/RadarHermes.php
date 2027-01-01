@@ -82,17 +82,20 @@ final class RadarHermes extends HermesSimulation
             $item->title===$this->manifest['source']['title'] && $item->summary===$this->manifest['source']['summary'];
     }
 
-    public function resume(string $stage,array $prior,array $context): void
+    public function resume(string $stage,array $prior,array $context,int $attempt=0): void
     {
         if (!$this->general || !$this->checkSource($context) ||
             array_keys($prior)!==array_slice(array_keys(Pipeline::STAGES),0,count($prior)) ||
             array_keys(Pipeline::STAGES)[count($prior)]!==$stage) throw new RuntimeException('selection_changed');
+        // A connection loss before first contact leaves the single-use manifest untouched.
+        if ($stage==='news' && !is_file(dirname($this->file).'/'.$this->run.'.used')) return;
         if (isset($prior['news'])) $prior['news']['shortlist']=[1];
         if (isset($prior['preflight'])) {
             foreach ($prior['preflight']['claims'] as &$claim) $claim['evidence_id']=1;
             unset($claim);
         }
-        $json=json_encode(['profile'=>$this->profile,'stage'=>$stage,'prior'=>(object)$prior],JSON_THROW_ON_ERROR);
+        $json=json_encode(['profile'=>$this->profile,'stage'=>$stage,'prior'=>(object)$prior,
+            'rotation'=>min(2,max(1,$attempt))],JSON_THROW_ON_ERROR);
         $tmp=tempnam(dirname($this->file),'resume');
         if (!$tmp || file_put_contents($tmp,$json)!==strlen($json) ||
             !rename($tmp,dirname($this->file).'/'.$this->run.'.resume')) throw new RuntimeException('resume_failed');
@@ -102,6 +105,9 @@ final class RadarHermes extends HermesSimulation
     public function generate(string $role,string $stage,string $schema,array $context): array
     {
         $out = parent::generate($role,$stage,$schema,$context);
+        if ($stage==='trend' && $this->general && (($out['coverage']??null)!=='unavailable' || ($out['source_signals']??null)!==[])) {
+            throw new RuntimeException('trend_provenance');
+        }
         if ($stage==='preflight' && isset($this->manifest['source']['reference'])) {
             RadarEvidence::compare($this->manifest['source'],$out);
         }

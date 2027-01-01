@@ -34,4 +34,5 @@ if __name__ == '__main__':
               + request['policy'] + ' ' + request['role'] + ' ' + request['task']
               + ' JSON schema: ' + json.dumps(request['schema'], separators=(',', ':')))
     data = dict(source=request.get('source',json.loads(gateway['FIXTURE'])), layout=request['layout'], prior=request['previous'])
-    gateway['infer'](policy, json.dumps(data, separators=(',', ':')), news_only=False, role=request['role'])
+    gateway['infer'](policy, json.dumps(data, separators=(',', ':')), news_only=False, role=request['role'],
+                     rotation=request.get('rotation',0))
